@@ -12,14 +12,16 @@ gray = true
 [templates.attack_button]
 region = [15, 705, 180, 195]
 
-# ATTACK_MENU: "Find a Match" label on the Multiplayer > Battle card (cost below it is left out)
+# ATTACK_MENU: "Find a Match" label on the Multiplayer > Battle card (cost below it is left out).
+# The Dec 2026 menu moved it 1 px left (x 134). The region stops short of the Ranked Battle card,
+# whose button has the same label (x ~585).
 [templates.find_match]
-region = [135, 597, 280, 94]
+region = [100, 590, 360, 110]
 
 # ARMY_TRAINING: the attack menu while the army trains: "Attack available in:" (grey) where "Find a Match"
 # is otherwise (#180, moto g84 2026-11-06)
 [templates.attack_available_label]
-region = [123, 590, 298, 114]
+region = [100, 580, 360, 130]
 
 # ARMY: "My Army" tab label. Phones draw dialogs ~2 % larger (moto g84: 0.84 at 1.0, 0.98 at 1.02).
 [templates.army_tab_header]
