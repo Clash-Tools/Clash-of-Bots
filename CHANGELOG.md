@@ -13,6 +13,13 @@ hand-written highlights go under Unreleased and are moved into the next release.
 
 ## [Unreleased]
 
+### Highlights
+
+- **Attacks work again after the December 2026 Clash of Clans update.** The new attack menu draws
+  "Find a Match" one pixel further left, outside the area the bot searched, so every attack stopped with
+  "attack menu did not open". The bot now searches a wider area on the Battle card. It still never taps
+  Ranked Battle.
+
 ## [0.6.6] - 2026-11-19
 
 Channel: **Stable**

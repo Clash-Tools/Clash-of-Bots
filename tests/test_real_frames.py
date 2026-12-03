@@ -23,6 +23,7 @@ SCREENS = {
     "loading": "LOADING",
     "attack_menu": "ATTACK_MENU",
     "attack_menu_training": "ARMY_TRAINING",  # #180: army still training
+    "attack_menu_dec2026": "ATTACK_MENU",  # Dec 2026 menu: Find a Match 1 px left of the old region
     "army": "ARMY",
     "army_review": "ARMY",
     "popup_log": "POPUP_GENERIC",
