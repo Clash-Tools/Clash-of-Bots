@@ -61,6 +61,9 @@ FLAGS: tuple[Flag, ...] = (
     Flag("dead_bases", "Dead bases only",
          "Automation > Farming Heuristics: attack only bases with full elixir collectors. Read from saved "
          "screenshots so far, not run live yet; dark elixir drills are not read.", EXPERIMENTAL, 22),
+    Flag("near_collectors", "Attack near the collectors",
+         "Automation > Battle switch: deploy on the side nearest the elixir collectors that have loot in "
+         "them. Not run live yet; mines and drills are not read.", EXPERIMENTAL, 23),
     Flag("clan_games", "Clan Games",
          "Automation tab for Clan Games. Placeholder only: nothing is automated yet.", INCOMPLETE, 1),
     Flag("building_upgrades", "Building and lab upgrades",

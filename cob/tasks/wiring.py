@@ -297,6 +297,8 @@ def build_farm(serial: str, templates: Path | None = None, cfg: FarmConfig | Non
     attack = AttackTask(nav, *load_attack_config(store.root),
                         AttackConfig(loot_stall_s=cfg.loot_stall_s, end_at_damage=cfg.end_at_damage,
                                      sides=2 if cfg.two_sides else 1,
+                                     near_collectors=bool(cfg.near_collectors)
+                                     and flags.enabled("near_collectors"),  # #23, experimental
                                      cast_spells=bool(cfg.cast_spells),
                                      ability_delay_s=cfg.ability_seconds,
                                      ability_low_health=bool(cfg.ability_low_health)),

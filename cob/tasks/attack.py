@@ -14,6 +14,7 @@ import logging
 from dataclasses import dataclass, field, replace
 
 from cob.attack.cards import observe, with_unit_kinds
+from cob.attack.collectors import read_collectors
 from cob.attack.damage import damage_reader, read_damage
 from cob.attack.geometry import (
     EDGES,
@@ -22,6 +23,7 @@ from cob.attack.geometry import (
     deploy_sides,
     draw_base,
     find_base,
+    nearest_edge,
     red_mask,
     spell_points,
 )
@@ -43,6 +45,7 @@ INTERRUPTS = frozenset({"POPUP_RELOAD", "POPUP_OTHER_DEVICE"})
 
 DONE = "done"  # battle ended, back home
 FAILED = "failed"
+COLLECTOR_WORTH = {"full": 2.0, "half": 1.0, "low": 0.0}  # #23: how much a collector pulls the attack
 SKIPPED = "skipped"  # base not usable (no outline), still on the scout screen: the caller may press Next
 
 
@@ -61,6 +64,7 @@ class AttackConfig:
     loot_stall_s: float = 0.0  # #114: Available Loot unchanged this long after full deploy -> end; 0 = off
     end_at_damage: int = 0  # #114: end the battle once damage reaches this %; 0 = off
     sides: int = 1  # #44: deploy along this many adjacent edges (1 or 2)
+    near_collectors: bool = False  # #23: attack the edge nearest the elixir collectors with loot in them
     cast_spells: bool = True  # cast every spell card inside the attacked edge after the troops
     spell_depth: float = 0.3  # how far towards the base centre spells land (share of the distance)
     max_spell_taps: int = 15  # per spell card (counts are small: x5 is a full spell army)
@@ -172,7 +176,7 @@ class AttackTask:
         if base is None:
             return self._no_outline()
         self._red = red_mask(frame.bgr, self.border, base)  # every point checked against the real red line
-        edge, points = deploy_sides(base, self.deploy, self.border.ui, self.cfg.sides, red=self._red)
+        edge, points = self._choose_side(frame, base)
         self._points = points
         if len(points) < 3:
             return AttackOutcome(FAILED, edge=edge, points=len(points), reason="no room to deploy")
@@ -391,6 +395,27 @@ class AttackTask:
         if not any(c.kind in (TROOP, SINGLE) for c in cards):
             return None
         return _BarRead(cards)
+
+    def _choose_side(self, frame: Frame, base) -> tuple[str, list]:
+        """(edge, deploy points): the edge with the most room, or with near_collectors (#23) the one next
+        to the collectors worth raiding, unless that edge has less than half the room."""
+        edge, points = deploy_sides(base, self.deploy, self.border.ui, self.cfg.sides, red=self._red)
+        if not self.cfg.near_collectors:
+            return edge, points
+        found = read_collectors(frame, self.nav.store)
+        near = None
+        if found.full + found.half >= 2:  # a single one says little about the base
+            near = nearest_edge(base, [(x, y, COLLECTOR_WORTH[look]) for x, y, look in found.spots])
+        if near is None:
+            log.info("collectors %s: no side to prefer, %s has the most room", found, edge)
+            return edge, points
+        side, spots = deploy_sides(base, replace(self.deploy, edge=near), self.border.ui, self.cfg.sides,
+                                   red=self._red)
+        if len(spots) < max(3, len(points) / 2):
+            log.info("collectors %s are near %s, which has no room; using %s", found, near, edge)
+            return edge, points
+        log.info("collectors %s: attacking %s, the side nearest to them", found, side)
+        return side, spots
 
     def _wide_points(self, base, edge: str) -> list:
         wide = replace(self.deploy, edge=edge.split("+")[0], margin=self.deploy.margin * 3)
