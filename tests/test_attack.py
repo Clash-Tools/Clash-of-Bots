@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from cob.attack.geometry import DeployConfig, Diamond, deploy_points, find_base, load_attack_config
-from cob.attack.troops import SINGLE, SPELL, TROOP, is_used, read_bar
+from cob.attack.troops import SINGLE, SPELL, TROOP, Card, health_low, is_used, read_bar
 from cob.core.human import Humanizer
 from cob.screens.classifier import ScreenClassifier
 from cob.screens.navigator import NavConfig, Navigator
@@ -862,3 +862,52 @@ def test_spells_are_kept_when_no_unit_could_be_placed(cfg):
     spell_x = [c.center[0] for c in read_bar(_bar_frame("green"), cfg[2]) if c.kind == SPELL]
     assert out.deployed[SPELL] == 0
     assert not any(y == 795 and abs(x - sx) < 30 for x, y in dev.taps for sx in spell_x)
+
+
+HEROES = [Card(x, x + 110, SINGLE, False) for x in (385, 506, 627, 748)]
+
+
+def _hero_frame(name: str) -> np.ndarray:
+    frame = np.zeros((900, 1600, 3), np.uint8)
+    frame[710:900] = cv2.imread(str(BAR / f"{name}.png"))
+    return frame
+
+
+@pytest.mark.parametrize("name, want", [
+    ("heroes_healthy", [True, False, False, False]),  # the first hero is already orange
+    ("heroes_king_low", [None, False, True, False]),  # first one defeated, the king orange
+    ("heroes_mostly_defeated", [None, None, None, True]),
+])
+def test_health_bar_colour_on_hero_cards(name, want):
+    assert [health_low(_hero_frame(name), c) for c in HEROES] == want
+
+
+def _ability_task(cfg, dev, **attack_cfg):
+    task, clock = _attack(cfg, dev)
+    task.cfg = AttackConfig(**attack_cfg)
+    task._pending = list(HEROES)
+    return task, clock
+
+
+def test_low_health_uses_only_that_heros_ability(cfg):
+    dev = BattleDevice(taps_to_end=10**9)
+    task, _ = _ability_task(cfg, dev, ability_delay_s=0, ability_low_health=True)
+    assert task._use_abilities(_hero_frame("heroes_king_low")) == 1
+    assert [x for x, _ in dev.taps] == [HEROES[2].center[0]]
+    assert task._pending == [HEROES[1], HEROES[3]]  # the defeated hero is not waited for
+    assert task._use_abilities(_hero_frame("heroes_king_low")) == 0  # once per hero
+
+
+def test_ability_timer_uses_every_remaining_ability(cfg):
+    dev = BattleDevice(taps_to_end=10**9)
+    task, clock = _ability_task(cfg, dev, ability_low_health=True)
+    task._abilities_at = clock() + 8
+    assert task._use_abilities(_hero_frame("heroes_healthy")) == 1  # low health comes first
+    clock.sleep(8)
+    assert task._use_abilities(_hero_frame("heroes_healthy")) == 3 and not task._pending
+
+
+def test_low_health_mode_leaves_healthy_heroes_alone(cfg):
+    dev = BattleDevice(taps_to_end=10**9)
+    task, _ = _ability_task(cfg, dev, ability_delay_s=0)
+    assert task._use_abilities(_hero_frame("heroes_king_low")) == 0  # neither timer nor low health on

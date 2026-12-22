@@ -23,6 +23,8 @@ _LIMITS = {
     "halt_full_percent": (0, 100),
     "loot_stall_s": (0, 120),
     "end_at_damage": (0, 100),
+    "ability_seconds": (0, 60),
+    "ability_low_health": (0, 1),
     "break_every": (0, 200),
     "break_minutes": (1, 120),
     "collect_minutes": (0, 1440),
@@ -59,6 +61,8 @@ class FarmConfig:
     halt_full_percent: int = 0  # #119: no attacks while gold and elixir storages are this full; 0 = off
     loot_stall_s: int = 0  # #114: end the battle when Available Loot stops changing this long; 0 = off
     end_at_damage: int = 0  # #114: end the battle once damage reaches this %; 0 = off
+    ability_seconds: int = 8  # #33: hero abilities this long after the last hero; 0 = not on a timer
+    ability_low_health: int = 0  # #33: 1 = a hero's ability as soon as its health bar leaves green
     break_every: int = 8  # rest after about this many cycles (randomised +-2); 0 = no breaks
     break_minutes: int = 5  # rest length (randomised 0.6x..1.4x)
     collect_minutes: int = 10  # collect resource bubbles at most this often; 0 = never
