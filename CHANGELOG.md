@@ -22,6 +22,9 @@ hand-written highlights go under Unreleased and are moved into the next release.
   the right, abilities and spells follow it instead of hitting the wrong cards.
 - A spell the game refuses is tried at other spots, and when every spot on one side of the base is refused
   the bot switches to another side. If no unit can be placed at all, the spells are kept.
+- **New Star Bonus (December 2026):** the bot now claims the daily bonus and opens the chest that follows.
+  Before, it did not know these screens: it restarted the game or ended the attack with "could not return
+  home".
 
 ## [0.6.7] - 2026-12-03
 

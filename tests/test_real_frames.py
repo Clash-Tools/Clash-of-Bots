@@ -54,6 +54,8 @@ SCREENS = {
     "boost_dialog": "BOOST_DIALOG",
     "events_window": "EVENTS_WINDOW",
     "home_star_bonus": "HOME_STAR_BONUS",
+    "star_bonus_claim": "STAR_BONUS_CLAIM",  # December 2026: Claim, then a chest
+    "reward_chest": "REWARD_CHEST",
     "bb_stage1_countdown": "BB_STAGE_WAIT",
     "bb_battle_stage2_countdown": "BB_STAGE_WAIT",
     "home_zoomed_no_boat": "HOME",
@@ -147,3 +149,31 @@ def test_dialogs_at_phone_scale(scale, name, want):
     h, w = frame.shape[:2]
     frame = cv2.warpAffine(frame, cv2.getRotationMatrix2D((w / 2, h / 2), 0, scale), (w, h))
     assert ScreenClassifier(TemplateStore()).classify(frame).screen == want
+
+
+def test_new_star_bonus_is_claimed_and_its_chest_opened():
+    # Live 2026-12-09: both screens were UNKNOWN, so the bot restarted the game and never got home.
+    from cob.core.human import Humanizer
+    from cob.screens.navigator import NavConfig, Navigator
+    from tests.fakes import FakeClock
+
+    class Bonus:
+        serial = "fake"
+        shown = ["star_bonus_claim", "reward_chest", "home"]
+        buttons = [(710, 690, 280, 100), (1400, 780, 190, 70)]  # Claim, Skip
+
+        def capture(self):
+            return _frame(self.shown[0])
+
+        def tap(self, x, y):
+            bx, by, bw, bh = self.buttons.pop(0)
+            assert bx < x < bx + bw and by < y < by + bh
+            self.shown = self.shown[1:]
+
+        def foreground_package(self):
+            return "com.supercell.clashofclans"
+
+    clock = FakeClock()
+    nav = Navigator(Bonus(), ScreenClassifier(TemplateStore()), NavConfig(), clock=clock,
+                    sleep=clock.sleep, human=Humanizer(enabled=False))
+    assert nav.go_home().ok
