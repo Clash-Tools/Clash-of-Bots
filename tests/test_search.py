@@ -263,3 +263,38 @@ def test_next_base_that_has_to_stop_leaves_the_search(parts):
     task = _task(parts, dev, FarmConfig(min_own_gold=10**9))  # own gold below reserve after the Next
     out = task.next_base(SearchOutcome(ACCEPTED, None, 0))
     assert out.status == LOW_GOLD and not out.attack
+
+
+# --- dead bases (#22) -----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("name, look, least", [
+    ("search_c.jpg", "full", 6),
+    ("search_b.jpg", "half", 7),
+    ("search_d.jpg", "half", 5),
+    ("search_big_base_b.png", "low", 6),
+])
+def test_collectors_are_read_by_how_full_they_are(name, look, least):
+    import cv2
+
+    from cob.attack.collectors import read_collectors
+    from cob.vision.frame import Frame
+
+    frame = Frame(cv2.imread(str(Path(__file__).parent / "fixtures" / "frames" / name)))
+    found = read_collectors(frame, TemplateStore())
+    assert getattr(found, look) >= least
+    assert found.low + found.half + found.full == getattr(found, look)  # no other look on this base
+
+
+def test_dead_base_filter_skips_a_rich_base_that_is_played(parts):
+    # search_a passes the loot filter, but its collectors are only part full; search_c's are full
+    dev = FakeDevice("home", "attack_menu", "~searching", "search_a", "~searching", "search_c", "home")
+    out = _task(parts, dev, FarmConfig(min_gold_elixir=0, dead_collectors=4)).run(dry_run=False)
+    assert out.status == ACCEPTED and out.nexts == 1 and dev.showing == "search_c"
+
+
+def test_dead_base_filter_still_needs_the_loot(parts):
+    dev = FakeDevice("home", "attack_menu", "~searching", "search_c", "home")
+    out = _task(parts, dev, FarmConfig(min_gold_elixir=9_000_000, min_dark=0, max_nexts=0,
+                                       dead_collectors=4)).run(dry_run=False)
+    assert out.status == MAX_NEXTS and out.loot is not None  # out of Nexts: the current base is taken

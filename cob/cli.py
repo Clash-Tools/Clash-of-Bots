@@ -266,6 +266,7 @@ def cmd_home(args) -> int:
 
 def cmd_search(args) -> int:
     from cob.attack.loot import LootReader
+    from cob.core import flags
     from cob.core.config import default_path, load_farm_config
     from cob.screens import ScreenClassifier
     from cob.screens.navigator import Navigator
@@ -277,6 +278,8 @@ def cmd_search(args) -> int:
     regions = load_regions(store.root)
     digits = DigitReader(store.load_dir("digits/loot"))
     cfg = load_farm_config()
+    if not flags.enabled("dead_bases"):
+        cfg = replace(cfg, dead_collectors=0)
     if args.max_nexts is not None:
         cfg = replace(cfg, max_nexts=args.max_nexts)
     print(f"farm config ({default_path()}): {cfg}")

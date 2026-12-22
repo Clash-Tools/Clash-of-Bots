@@ -19,6 +19,7 @@ _LIMITS = {
     "reduce_every": (0, 500),
     "reduce_percent": (1, 50),
     "reduce_floor": (0, 100),
+    "dead_collectors": (0, 7),
     "min_own_gold": (0, 100_000_000),
     "halt_full_percent": (0, 100),
     "loot_stall_s": (0, 120),
@@ -57,6 +58,7 @@ class FarmConfig:
     reduce_every: int = 0  # #113: lower both minimums every this many Nexts; 0 = never
     reduce_percent: int = 5  # ... by this % of the set value per step
     reduce_floor: int = 50  # ... but never below this % of the set value
+    dead_collectors: int = 0  # #22: also ask for this many full elixir collectors (dead base); 0 = off
     min_own_gold: int = 50_000  # stop searching below this (each Next costs gold)
     halt_full_percent: int = 0  # #119: no attacks while gold and elixir storages are this full; 0 = off
     loot_stall_s: int = 0  # #114: end the battle when Available Loot stops changing this long; 0 = off
