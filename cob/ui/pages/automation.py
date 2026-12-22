@@ -267,6 +267,11 @@ class AutomationPage(ConfigPage):
             "two_sides", "swords", tr("Deploy on two sides"),
             tr("Troops spread along two neighbouring edges around a corner instead of one (heroes go to "
                "the corner).")))
+        self.near_row = self._toggle(
+            "near_collectors", "savings", tr("Attack near the collectors"),
+            tr("Deploys on the side nearest the elixir collectors that have loot in them, when that side "
+               "has room."))
+        s.body.addWidget(self.near_row)
 
         s = self._add("builder", _Section("cabin", tr("Builder Base"),
                                           tr("Choose Builder Base on the Dashboard to run its attacks.")))
@@ -319,6 +324,7 @@ class AutomationPage(ConfigPage):
         self.tabs.set_visible("builder", flags.enabled("builder_base"))
         self.upgrades_note.setVisible(flags.enabled("building_upgrades"))
         self.stream_row.setVisible(flags.enabled("live_stream"))
+        self.near_row.setVisible(flags.enabled("near_collectors"))
         self.dead_field.setVisible(flags.enabled("dead_bases"))
 
 

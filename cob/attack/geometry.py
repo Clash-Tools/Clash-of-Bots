@@ -265,6 +265,23 @@ def deploy_sides(base: Diamond, cfg: DeployConfig, ui: tuple[Region, ...], sides
     return f"{edge}+{second}", first_pts + second_pts
 
 
+def nearest_edge(base: Diamond, spots: list[tuple[int, int, float]]) -> str | None:
+    """#23: the edge most of the (x, y, weight) spots stand closest to; equal votes go to the edge the
+    spots are closer to overall. None without any weight."""
+    votes = dict.fromkeys(EDGES, 0.0)
+    far = dict.fromkeys(EDGES, 0.0)
+    for x, y, weight in spots:
+        u, v = y + base.k * x, y - base.k * x
+        gap = {"top_left": u - base.u_min, "bottom_right": base.u_max - u,
+               "top_right": v - base.v_min, "bottom_left": base.v_max - v}
+        votes[min(gap, key=gap.get)] += weight
+        for edge, d in gap.items():
+            far[edge] += weight * d
+    if not any(votes.values()):
+        return None
+    return max(EDGES, key=lambda e: (votes[e], -far[e]))
+
+
 def spell_points(base: Diamond, points: list[Point], ui: tuple[Region, ...], depth: float = 0.3,
                  size: tuple[int, int] = (1600, 900), max_y: int = 725) -> list[Point]:
     """Spell targets: each deploy point moved `depth` of the way towards the base centre, so spells land

@@ -911,3 +911,45 @@ def test_low_health_mode_leaves_healthy_heroes_alone(cfg):
     dev = BattleDevice(taps_to_end=10**9)
     task, _ = _ability_task(cfg, dev, ability_delay_s=0)
     assert task._use_abilities(_hero_frame("heroes_king_low")) == 0  # neither timer nor low health on
+
+
+# --- side nearest the collectors (#23) --------------------------------------------------------
+
+
+def test_nearest_edge_follows_the_weight_of_the_spots():
+    from cob.attack.geometry import nearest_edge
+
+    base = Diamond(700, 1300, -100, 500, 0.73)
+    c = base.corners
+    centre = (sum(p[0] for p in c.values()) / 4, sum(p[1] for p in c.values()) / 4)
+
+    def near(a, b):  # a spot just inside the middle of the edge between two corners
+        mid = ((c[a][0] + c[b][0]) / 2, (c[a][1] + c[b][1]) / 2)
+        return int(mid[0] * 0.9 + centre[0] * 0.1), int(mid[1] * 0.9 + centre[1] * 0.1)
+
+    assert nearest_edge(base, [(*near("left", "top"), 1)]) == "top_left"
+    assert nearest_edge(base, [(*near("top", "right"), 1)]) == "top_right"
+    assert nearest_edge(base, [(*near("right", "bottom"), 1)]) == "bottom_right"
+    assert nearest_edge(base, [(*near("bottom", "left"), 1)]) == "bottom_left"
+    # one full collector outweighs one part-full one; empty ones do not count
+    assert nearest_edge(base, [(*near("left", "top"), 1), (*near("right", "bottom"), 2)]) == "bottom_right"
+    assert nearest_edge(base, [(*near("left", "top"), 0)]) is None and nearest_edge(base, []) is None
+
+
+@pytest.mark.parametrize("name, on, edge", [
+    ("search_c.jpg", False, "top_left"),
+    ("search_c.jpg", True, "bottom_right"),  # its six full collectors are on the lower right
+    ("search_big_base_b.png", True, "top_left"),  # just emptied: the side with the most room, as before
+    ("search_e.jpg", True, "top_left"),  # a single collector read: too little to go by
+])
+def test_attack_side_follows_the_collectors(cfg, name, on, edge):
+    from cob.attack.geometry import red_mask
+
+    border, deploy, bar, damage = cfg
+    frame = Frame(cv2.imread(str(FRAMES / name)))
+    nav = Navigator(FakeDevice("home"), ScreenClassifier(TemplateStore()), NavConfig(), human=EXACT)
+    task = AttackTask(nav, border, deploy, bar, damage, AttackConfig(near_collectors=on))
+    base = find_base(frame.bgr, border)
+    task._red = red_mask(frame.bgr, border, base)
+    got, points = task._choose_side(frame, base)
+    assert got == edge and len(points) >= 3

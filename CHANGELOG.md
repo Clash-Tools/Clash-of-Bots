@@ -25,6 +25,8 @@ hand-written highlights go under Unreleased and are moved into the next release.
 - **Dead bases only (#22, experimental):** the search can also ask for a number of full elixir collectors,
   a sign that nobody plays the village. Hidden until "Dead bases only" is turned on in Developer options;
   then set it under Automation > Farming Heuristics.
+- **Attack near the collectors (#23, experimental):** deploys on the side of the base nearest the elixir
+  collectors that have loot in them, when that side has room. Hidden behind its switch in Developer options.
 - **New Star Bonus (December 2026):** the bot now claims the daily bonus and opens the chest that follows.
   Before, it did not know these screens: it restarted the game or ended the attack with "could not return
   home".
