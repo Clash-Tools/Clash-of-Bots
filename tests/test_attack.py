@@ -12,7 +12,8 @@ from cob.attack.troops import SINGLE, SPELL, TROOP, is_used, read_bar
 from cob.core.human import Humanizer
 from cob.screens.classifier import ScreenClassifier
 from cob.screens.navigator import NavConfig, Navigator
-from cob.tasks.attack import DONE, FAILED, AttackConfig, AttackTask
+from cob.tasks.attack import DONE, FAILED, AttackConfig, AttackOutcome, AttackTask
+from cob.vision.frame import Frame
 from cob.vision.templates import TemplateStore
 from tests.fakes import FRAMES, FakeClock, FakeDevice
 
@@ -469,6 +470,7 @@ class WatchDevice(BattleDevice):
     def __init__(self, pcts, end_after=None, starred=False):
         super().__init__(taps_to_end=10**9)
         self.battle = cv2.imread(str(FRAMES / ("battle_starred.jpg" if starred else "battle.jpg")))
+        self.battle[730:900] = self.battle[730:900].mean(axis=2, keepdims=True) * 0.5  # all cards used
         self.confirm = cv2.imread(str(FRAMES / "surrender_confirm.jpg"))
         self.pcts = list(pcts)
         self.end_after = end_after  # captures in battle before it ends by itself
@@ -777,3 +779,86 @@ def test_a_short_other_screen_does_not_end_the_watch(cfg):
     dev = _Frames("battle", "army", "battle", "battle_end")
     task, clock = _attack(cfg, dev)
     assert task._watch_battle(AttackOutcome(DONE)) == "BATTLE_END"
+
+
+class BarDevice(BattleDevice):
+    """A battle whose bar shows a real strip; a field tap uses up the selected card (greys it out)."""
+
+    def __init__(self, bar: str, refuse: int = 0):
+        super().__init__(taps_to_end=10**9, bar=bar)
+        self.refuse = refuse
+
+
+def _leftover_task(cfg, dev):
+    task, clock = _attack(cfg, dev)
+    task._points = [(300 + 40 * i, 300) for i in range(8)]
+    task._targets = [(500 + 30 * i, 400) for i in range(6)]
+    return task
+
+
+def test_cards_still_in_the_bar_during_the_battle_are_deployed(cfg):
+    # #19 live 12-15: a bonus troop card (x2) joined on the left and the freeze spell was never cast.
+    dev = BarDevice("bonus_troop_joined")
+    task = _leftover_task(cfg, dev)
+    out = AttackOutcome(DONE, deployed={TROOP: 2, SPELL: 2})
+    assert task._deploy_leftovers(Frame(dev.capture()), out)
+    assert out.deployed == {TROOP: 3, SPELL: 3}
+    assert not task._deploy_leftovers(Frame(dev.capture()), out)  # nothing left
+
+
+def test_leftovers_are_left_alone_when_no_unit_was_placed(cfg):
+    dev = BarDevice("bonus_troop_joined")
+    task = _leftover_task(cfg, dev)
+    task._targets = None
+    assert not task._deploy_leftovers(Frame(dev.capture()), AttackOutcome(DONE)) and not dev.taps
+
+
+def test_a_refused_spell_spot_is_not_the_end_of_the_card(cfg):
+    dev = BarDevice("spells_left", refuse=2)
+    task = _leftover_task(cfg, dev)
+    card = next(c for c in read_bar(dev.capture(), cfg[2]) if c.kind == SPELL)
+    assert task._cast_spell(card, task._targets) == (3, True)
+    dev.refuse = 99
+    card = [c for c in read_bar(dev.capture(), cfg[2]) if c.kind == SPELL][0]
+    assert task._cast_spell(card, task._targets) == (3, False)  # bounded
+
+
+def test_bar_shift_is_measured_on_the_spells(cfg):
+    dev = BarDevice("spells_left")
+    task, _ = _attack(cfg, dev)
+    spells = [c for c in read_bar(dev.capture(), cfg[2]) if c.kind == SPELL]
+    assert len(spells) == 3 and task._bar_shift(spells) == 0
+    dev.frame[730:900, 121:] = dev.frame[730:900, :-121].copy()  # a card joined on the left
+    assert task._bar_shift(spells) == 121
+    assert task._bar_shift(spells[:1]) == 0  # another number of spells: no guess
+
+
+def test_an_edge_that_refuses_everything_is_swapped_for_another(cfg):
+    # Live 12-03: the outline was off, every tap on the chosen edge was inside the base: 0 units, 0 %.
+    dev = BattleDevice(taps_to_end=10**9)
+    task, _ = _attack(cfg, dev)
+    first, real_tap = {}, dev.tap
+
+    def tap(x, y):
+        if y < 730 and "side" not in first:
+            first["side"] = x < 800
+        if y < 730 and (x < 800) == first["side"]:
+            dev.taps.append((x, y))  # refused: this side of the base takes nothing
+        else:
+            real_tap(x, y)
+
+    dev.tap = tap
+    task._watch_battle = lambda out: None
+    out = task.run()
+    assert out.deployed[TROOP] == 2 and out.deployed[SINGLE] == 5
+
+
+def test_spells_are_kept_when_no_unit_could_be_placed(cfg):
+    dev = BattleDevice(taps_to_end=10**9)
+    dev.refuse = 10**9
+    task, _ = _attack(cfg, dev)
+    task._watch_battle = lambda out: None
+    out = task.run()
+    spell_x = [c.center[0] for c in read_bar(_bar_frame("green"), cfg[2]) if c.kind == SPELL]
+    assert out.deployed[SPELL] == 0
+    assert not any(y == 795 and abs(x - sx) < 30 for x, y in dev.taps for sx in spell_x)
