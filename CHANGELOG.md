@@ -13,6 +13,12 @@ hand-written highlights go under Unreleased and are moved into the next release.
 
 ## [Unreleased]
 
+### Highlights
+
+- **New Star Bonus (December 2026):** the bot now claims the daily bonus and opens the chest that follows.
+  Before, it did not know these screens: it restarted the game or ended the attack with "could not return
+  home".
+
 ## [0.6.7] - 2026-12-03
 
 Channel: **Stable**
