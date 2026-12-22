@@ -49,6 +49,9 @@ FIELDS = {
     "dead_collectors": (tr("Dead bases: full collectors"), 7, 1, "",
                         tr("Also ask for at least this many full elixir collectors, a sign that nobody "
                            "plays the village (0 = off).")),
+    "max_town_hall": (tr("No Town Hall above"), 18, 1, "",
+                      tr("Skip bases with a higher Town Hall (0 = any). Levels 13 to 18 are recognised; "
+                         "a base whose Town Hall is not recognised is not skipped.")),
     "min_own_gold": (tr("Keep at least own gold"), 100_000_000, 10_000, "",
                      tr("Stop searching below this, so search fees never empty the storage.")),
     "loot_stall_s": (tr("End when loot stops for"), 120, 5, "s",
@@ -245,6 +248,8 @@ class AutomationPage(ConfigPage):
                                     "reduce_every", "reduce_percent", "reduce_floor", "halt_full_percent"))
         self.dead_field = self._field("dead_collectors")
         s.body.addWidget(self.dead_field)
+        self.town_hall_field = self._field("max_town_hall")
+        s.body.addWidget(self.town_hall_field)
         self.stream_row = self._toggle(
             "live_stream", "speed", tr("Live screen stream (phones, faster)"),
             tr("The phone streams its screen as video while the bot waits for a screen, instead of a "
@@ -324,6 +329,7 @@ class AutomationPage(ConfigPage):
         self.tabs.set_visible("builder", flags.enabled("builder_base"))
         self.upgrades_note.setVisible(flags.enabled("building_upgrades"))
         self.stream_row.setVisible(flags.enabled("live_stream"))
+        self.town_hall_field.setVisible(flags.enabled("town_hall_filter"))
         self.near_row.setVisible(flags.enabled("near_collectors"))
         self.dead_field.setVisible(flags.enabled("dead_bases"))
 

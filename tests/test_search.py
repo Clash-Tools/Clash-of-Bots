@@ -298,3 +298,37 @@ def test_dead_base_filter_still_needs_the_loot(parts):
     out = _task(parts, dev, FarmConfig(min_gold_elixir=9_000_000, min_dark=0, max_nexts=0,
                                        dead_collectors=4)).run(dry_run=False)
     assert out.status == MAX_NEXTS and out.loot is not None  # out of Nexts: the current base is taken
+
+
+# --- Town Hall filter (#34) -------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("name, level", [
+    ("search_a.jpg", 14),
+    ("search_b.jpg", 15),
+    ("search_tent_scenery.png", 17),
+    ("search_big_base.png", 18),
+    ("searching.jpg", None),
+    ("bb_battle_stage1.jpg", None),
+])
+def test_town_hall_level_is_read(name, level):
+    import cv2
+
+    from cob.attack.townhall import read_town_hall
+    from cob.vision.frame import Frame
+
+    frame = Frame(cv2.imread(str(Path(__file__).parent / "fixtures" / "frames" / name)))
+    assert read_town_hall(frame, TemplateStore()) == level
+
+
+def test_town_hall_filter_skips_stronger_bases(parts):
+    dev = FakeDevice("home", "attack_menu", "~searching", "search_b", "~searching", "search_a", "home")
+    out = _task(parts, dev, FarmConfig(min_gold_elixir=0, max_town_hall=14)).run(dry_run=False)
+    assert out.status == ACCEPTED and out.nexts == 1 and dev.showing == "search_a"  # 15 skipped, 14 taken
+
+
+def test_unrecognised_town_hall_is_not_skipped(parts, monkeypatch):
+    monkeypatch.setattr("cob.tasks.search.read_town_hall", lambda frame, store: None)
+    dev = FakeDevice("home", "attack_menu", "~searching", "search_b", "home")
+    out = _task(parts, dev, FarmConfig(min_gold_elixir=0, max_town_hall=14)).run(dry_run=False)
+    assert out.status == ACCEPTED and out.nexts == 0

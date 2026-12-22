@@ -314,3 +314,35 @@ gray = false
 region = [0, 90, 1600, 625]
 threshold = 0.8
 gray = false
+
+# Town Halls 13-18 on a scouted base at full zoom-out (#34), cut from the building without its weapon.
+# On 39 saved bases the right level scored 0.60 or more and every wrong one 0.50 or less.
+[templates.town_hall_13]
+region = [0, 80, 1600, 640]
+threshold = 0.55
+gray = false
+
+[templates.town_hall_14]
+region = [0, 80, 1600, 640]
+threshold = 0.55
+gray = false
+
+[templates.town_hall_15]
+region = [0, 80, 1600, 640]
+threshold = 0.55
+gray = false
+
+[templates.town_hall_16]
+region = [0, 80, 1600, 640]
+threshold = 0.55
+gray = false
+
+[templates.town_hall_17]
+region = [0, 80, 1600, 640]
+threshold = 0.55
+gray = false
+
+[templates.town_hall_18]
+region = [0, 80, 1600, 640]
+threshold = 0.55
+gray = false

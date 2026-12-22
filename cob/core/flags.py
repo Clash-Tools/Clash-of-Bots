@@ -61,6 +61,9 @@ FLAGS: tuple[Flag, ...] = (
     Flag("dead_bases", "Dead bases only",
          "Automation > Farming Heuristics: attack only bases with full elixir collectors. Read from saved "
          "screenshots so far, not run live yet; dark elixir drills are not read.", EXPERIMENTAL, 22),
+    Flag("town_hall_filter", "Town Hall filter",
+         "Automation > Farming Heuristics: skip bases above a set Town Hall level. Recognises levels 13 to "
+         "18 on saved screenshots; not run live yet.", EXPERIMENTAL, 34),
     Flag("near_collectors", "Attack near the collectors",
          "Automation > Battle switch: deploy on the side nearest the elixir collectors that have loot in "
          "them. Not run live yet; mines and drills are not read.", EXPERIMENTAL, 23),

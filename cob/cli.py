@@ -280,6 +280,8 @@ def cmd_search(args) -> int:
     cfg = load_farm_config()
     if not flags.enabled("dead_bases"):
         cfg = replace(cfg, dead_collectors=0)
+    if not flags.enabled("town_hall_filter"):
+        cfg = replace(cfg, max_town_hall=0)
     if args.max_nexts is not None:
         cfg = replace(cfg, max_nexts=args.max_nexts)
     print(f"farm config ({default_path()}): {cfg}")
