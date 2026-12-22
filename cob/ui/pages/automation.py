@@ -52,6 +52,8 @@ FIELDS = {
                      tr("After every troop is out, end the battle when no new loot comes in (0 = off).")),
     "end_at_damage": (tr("End at damage"), 100, 5, "%",
                       tr("End the battle once damage reaches this (0 = off).")),
+    "ability_seconds": (tr("Hero abilities after"), 60, 1, "s",
+                        tr("Counted from the last hero deployed (0 = not on a timer).")),
     "collect_minutes": (tr("Collect resources every"), 1440, 5, "min",
                         tr("Mines, collectors, drills and the loot cart (0 = never).")),
     "request_minutes": (tr("Request troops every"), 1440, 5, "min",
@@ -247,7 +249,11 @@ class AutomationPage(ConfigPage):
         s = self._add("battle", _Section("timer", tr("Ending a Battle"),
                                          tr("Damage that stops growing for 15 s always ends a battle. "
                                             "These end it sooner.")))
-        s.body.addLayout(self._grid("loot_stall_s", "end_at_damage"))
+        s.body.addLayout(self._grid("loot_stall_s", "end_at_damage", "ability_seconds"))
+        s.body.addWidget(self._toggle(
+            "ability_low_health", "swords", tr("Hero abilities at low health"),
+            tr("Uses a hero's ability as soon as its health bar turns orange. With the timer also set, "
+               "whichever comes first.")))
         s.body.addWidget(self._toggle(
             "cast_spells", "science", tr("Cast spells"),
             tr("After the troops and hero abilities, every spell lands a little inside the attacked "

@@ -295,7 +295,9 @@ def build_farm(serial: str, templates: Path | None = None, cfg: FarmConfig | Non
     attack = AttackTask(nav, *load_attack_config(store.root),
                         AttackConfig(loot_stall_s=cfg.loot_stall_s, end_at_damage=cfg.end_at_damage,
                                      sides=2 if cfg.two_sides else 1,
-                                     cast_spells=bool(cfg.cast_spells)),
+                                     cast_spells=bool(cfg.cast_spells),
+                                     ability_delay_s=cfg.ability_seconds,
+                                     ability_low_health=bool(cfg.ability_low_health)),
                         loot=LootReader(digits, regions["loot"]), cards=_card_library())
 
     def own_resources() -> Loot | None:

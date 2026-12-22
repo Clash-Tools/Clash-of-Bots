@@ -91,6 +91,20 @@ def is_used(bgr: np.ndarray, card: Card, cfg: dict) -> bool:
     return float(hsv[:, :, 1].mean()) < cfg["used_body_saturation"]
 
 
+def health_low(bgr: np.ndarray, card: Card) -> bool | None:
+    """A deployed hero's health bar, on the top edge of its card: False = green, True = orange or red
+    (the game changes the colour at about half), None = no bar (not deployed, or defeated)."""
+    bar = cv2.cvtColor(bgr[711:732, card.x0 + 10:card.x0 + 18], cv2.COLOR_BGR2HSV)
+    h, s, v = bar[:, :, 0], bar[:, :, 1], bar[:, :, 2]
+    vivid = (s > 180) & (v > 150)
+    # An empty bar flashes a thin red outline: a real fill is several rows thick.
+    green = int(((vivid & (h > 35) & (h < 70)).mean(axis=1) > 0.8).sum())
+    warm = int(((vivid & ((h < 26) | (h > 172))).mean(axis=1) > 0.8).sum())
+    if max(green, warm) < 5:
+        return None
+    return warm > green
+
+
 def signature(cards: list[Card]) -> tuple:
     """Comparable summary for agreeing reads across frames (positions to 10 px, kinds)."""
     return tuple((round(c.x0, -1), c.kind) for c in cards)

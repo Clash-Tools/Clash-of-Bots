@@ -22,7 +22,7 @@ CARD_ROWS = (760, 880)
 COUNT_ROWS = (742, 780)  # a troop card's "x15" count
 
 
-BAR_ROWS = (730, 900)  # everything the card checks read: count, face, greyed-out band
+BAR_ROWS = (710, 900)  # everything the card checks read: hero health, count, face, greyed-out band
 
 
 def capture_bar(device):

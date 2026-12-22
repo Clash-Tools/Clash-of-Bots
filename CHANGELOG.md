@@ -13,6 +13,19 @@ hand-written highlights go under Unreleased and are moved into the next release.
 
 ## [Unreleased]
 
+### Highlights
+
+- **Hero ability timing (#33):** Automation > Battle sets how long after deployment hero abilities are used,
+  and can use each one as soon as that hero's health bar turns orange. The default stays 8 s.
+- **No unit left in the bar (#19):** during a battle the bot now deploys every troop and spell card that
+  is still ready, such as bonus troops that join mid-battle. When such a card pushes the bar one slot to
+  the right, abilities and spells follow it instead of hitting the wrong cards.
+- A spell the game refuses is tried at other spots, and when every spot on one side of the base is refused
+  the bot switches to another side. If no unit can be placed at all, the spells are kept.
+- **New Star Bonus (December 2026):** the bot now claims the daily bonus and opens the chest that follows.
+  Before, it did not know these screens: it restarted the game or ended the attack with "could not return
+  home".
+
 ## [0.6.7] - 2026-12-03
 
 Channel: **Stable**

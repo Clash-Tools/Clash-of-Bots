@@ -16,6 +16,7 @@ from dataclasses import dataclass, field, replace
 from cob.attack.cards import observe, with_unit_kinds
 from cob.attack.damage import damage_reader, read_damage
 from cob.attack.geometry import (
+    EDGES,
     BorderConfig,
     DeployConfig,
     deploy_sides,
@@ -25,7 +26,7 @@ from cob.attack.geometry import (
     spell_points,
 )
 from cob.attack.loot import LootReader
-from cob.attack.troops import SINGLE, SPELL, TROOP, Card, is_used, read_bar, signature
+from cob.attack.troops import SINGLE, SPELL, TROOP, Card, health_low, is_used, read_bar, signature
 from cob.core.snapshots import save_snapshot
 from cob.screens.navigator import HOME, Navigator
 from cob.tasks.deploy import PointMemory, capture_bar, count_change, place_unit, spread, tap_card
@@ -49,7 +50,9 @@ SKIPPED = "skipped"  # base not usable (no outline), still on the scout screen: 
 class AttackConfig:
     max_taps_per_troop: int = 400  # ceiling per troop card; rounds stop earlier once the count stops changing
     check_every: int = 6  # re-check a troop card after this many taps
-    ability_delay_s: float = 8.0  # after the last single unit, wait then tap singles again
+    ability_delay_s: float = 8.0  # hero abilities this long after the last single unit; 0 = no timer
+    ability_low_health: bool = False  # #33: also as soon as a hero's health bar leaves green
+    spell_delay_s: float = 8.0  # troops need a moment to reach the buildings the spells land on
     battle_timeout_s: float = 240.0  # 3 min battle + end screen
     tap_pause_s: float = 0.05
     stall_s: float = 15.0  # damage % unchanged this long after full deploy -> surrender
@@ -62,6 +65,8 @@ class AttackConfig:
     spell_depth: float = 0.3  # how far towards the base centre spells land (share of the distance)
     max_spell_taps: int = 15  # per spell card (counts are small: x5 is a full spell army)
     spell_pause_s: float = 0.3  # after each cast, before the card check
+    spell_misses: int = 3  # spots in a row that cast nothing before a spell card is given up
+    leftover_rounds: int = 4  # #19: times per battle that cards still ready in the bar are deployed
     away_s: float = 30.0  # #36: another screen this long during the watch (army window, other app) ends it
     border_looks: int = 6  # frames tried for the red line before the base is skipped
     border_pause_s: float = 0.6  # between those frames
@@ -78,6 +83,10 @@ class _BarRead:
         return isinstance(other, _BarRead) and self.sig == other.sig
 
     __hash__ = None
+
+
+def moved(cards: list[Card], dx: int) -> list[Card]:
+    return [replace(c, x0=c.x0 + dx, x1=c.x1 + dx) for c in cards]
 
 
 @dataclass
@@ -105,6 +114,10 @@ class AttackTask:
         self.percent = damage_reader(nav.store, damage)
         self.cfg = cfg or AttackConfig()
         self.loot = loot  # Available Loot rows, for the loot stall (#114)
+        self._points: list | None = None  # deploy spots of the current battle
+        self._targets: list | None = None  # its spell spots; None = no unit placed, leave leftovers alone
+        self._pending: list[Card] = []  # deployed heroes whose ability is not used yet
+        self._abilities_at: float | None = None  # when the ability timer runs out
         self.cards = cards  # CardLibrary: names the bar's cards and saves unknown ones for labelling
 
     def run(self) -> AttackOutcome:
@@ -141,7 +154,8 @@ class AttackTask:
                       images=images, device=self.device)
 
     def _attack(self) -> AttackOutcome:
-        self._base_frame, self._points = None, None
+        self._base_frame, self._points, self._targets = None, None, None
+        self._pending, self._abilities_at = [], None
         got = self.nav.wait_for({ATTACK_SEARCH, BATTLE}, 10)
         if got is None:
             return AttackOutcome(FAILED, reason="not on the search/battle screen")
@@ -177,6 +191,17 @@ class AttackTask:
                     log.info("troop card@%d: not confirmed empty; trying points further out", card.x0)
                     more, ok = self._deploy_troop(card, wide)
                     taps += more
+            if not ok and not out.deployed:
+                # Nothing placed yet: the outline is probably off on this side (live 12-03: a whole
+                # edge lay inside the base, no unit was placed and the spells were wasted).
+                for other, spots in self._other_edges(base, edge):
+                    log.info("troop card@%d: edge %s refused; trying %s", card.x0, edge, other)
+                    more, ok = self._deploy_troop(card, spots)
+                    taps += more
+                    if ok:
+                        edge, points, wide = other, spots, None
+                        out.edge, out.points, self._points = edge, len(points), points
+                        break
             out.taps += taps
             if ok:
                 out.deployed[TROOP] = out.deployed.get(TROOP, 0) + 1
@@ -198,17 +223,25 @@ class AttackTask:
         singles = placed
         out.deployed[SINGLE] = len(singles)
         out.deployed[SPELL] = 0
-        if singles:
-            self.nav.sleep(self.cfg.ability_delay_s)
-            for card in singles:  # hero abilities (harmless for siege / clan castle)
-                self._tap_card(card)
-                out.taps += 1
-                self._pause()
         spells = [c for c in cards if c.kind == SPELL and not c.used] if self.cfg.cast_spells else []
+        if not singles and not out.deployed.get(TROOP):
+            log.warning("no unit placed; keeping the spells")
+            spells = []
+        delay = self.cfg.ability_delay_s
+        self._pending = list(singles)  # includes siege / clan castle, where the tap is harmless
+        self._abilities_at = self.nav.now() + delay if delay > 0 else None
+        if singles or spells:
+            hold = self.cfg.spell_delay_s if spells else 0.0
+            if singles and not self.cfg.ability_low_health:
+                hold = max(hold, delay)
+            out.taps += self._hold(hold)
+            shift = self._bar_shift(spells)
+            self._pending, spells = moved(self._pending, shift), moved(spells, shift)
+            out.taps += self._use_abilities()
+        targets = spell_points(base, points, self.border.ui, self.cfg.spell_depth)
+        if singles or out.deployed.get(TROOP):
+            self._targets = targets
         if spells:
-            if not singles:  # troops need a moment to reach the buildings the spells land on
-                self.nav.sleep(self.cfg.ability_delay_s)
-            targets = spell_points(base, points, self.border.ui, self.cfg.spell_depth)
             for card in spells:
                 taps, ok = self._cast_spell(card, targets)
                 out.taps += taps
@@ -238,6 +271,7 @@ class AttackTask:
         best, changed_at = -1, start
         loot, loot_at = None, start
         surrendered = stalled = shot = False
+        rounds = self.cfg.leftover_rounds
         last, away_since = None, None
         while not self.nav.stop.is_set() and self.nav.now() - start <= self.cfg.battle_timeout_s:
             cls, frame = self.nav.classify()
@@ -267,6 +301,10 @@ class AttackTask:
             if cls.screen == SURRENDER_CONFIRM:
                 self._tap_template(frame, "okay_button")
             elif cls.screen == BATTLE and not surrendered:
+                out.taps += self._use_abilities(frame.bgr)
+                if rounds > 0 and self._deploy_leftovers(frame, out):
+                    rounds -= 1
+                    changed_at = loot_at = self.nav.now()  # new units: give them time to do damage
                 pct = read_damage(self.percent, frame, self.damage)
                 grew = pct is not None and pct > best
                 if grew:
@@ -295,7 +333,9 @@ class AttackTask:
                     if self._surrender(frame):
                         surrendered, out.ended_by = True, "surrender"
                         continue
-            self.nav.sleep(self.cfg.watch_poll_s)
+            # A hero can go from green to defeated in ~10 s: look more often while one still has its ability.
+            fast = self.cfg.ability_low_health and self._pending
+            self.nav.sleep(min(0.3, self.cfg.watch_poll_s) if fast else self.cfg.watch_poll_s)
         return None
 
     def _surrender(self, frame: Frame) -> bool:
@@ -356,6 +396,72 @@ class AttackTask:
         wide = replace(self.deploy, edge=edge.split("+")[0], margin=self.deploy.margin * 3)
         return deploy_sides(base, wide, self.border.ui, self.cfg.sides, red=getattr(self, "_red", None))[1]
 
+    def _hold(self, seconds: float) -> int:
+        """Wait; with low-health abilities on, watch the heroes meanwhile. Returns the taps made."""
+        if not (self.cfg.ability_low_health and self._pending):
+            self.nav.sleep(seconds)
+            return 0
+        taps, end = 0, self.nav.now() + seconds
+        while self.nav.now() < end and not self.nav.stop.is_set():
+            taps += self._use_abilities(capture_bar(self.device))
+            self.nav.sleep(0.3)
+        return taps
+
+    def _use_abilities(self, bgr=None) -> int:
+        """#33: use the abilities that are due: all once the timer ran out, else (from `bgr`) those of
+        heroes whose health bar left green. Returns the number of taps."""
+        due = self._abilities_at is not None and self.nav.now() >= self._abilities_at
+        taps, waiting = 0, []
+        for card in self._pending:
+            watched = not due and bgr is not None and self.cfg.ability_low_health
+            if due or (watched and health_low(bgr, card)):
+                if not due:
+                    log.info("hero card@%d: health is low; using the ability", card.x0)
+                self._tap_card(card)
+                self._pause()
+                taps += 1
+            elif not (watched and is_used(bgr, card, self.bar)):  # grey: used already or defeated
+                waiting.append(card)
+        self._pending = waiting
+        return taps
+
+    def _other_edges(self, base, edge: str) -> list[tuple[str, list]]:
+        """The edges not used yet that have room to deploy, most points first."""
+        red = getattr(self, "_red", None)
+        found = [deploy_sides(base, replace(self.deploy, edge=e), self.border.ui, red=red)
+                 for e in EDGES if e not in edge.split("+")]
+        return sorted((f for f in found if len(f[1]) >= 3), key=lambda f: -len(f[1]))
+
+    def _bar_shift(self, spells: list[Card]) -> int:
+        """How far the bar moved since it was read. A bonus troop card can join on the left mid-battle
+        and push every other card one slot right (live 12-15: the old places hit the wrong cards, so one
+        spell was never cast). Measured on the spells, which are all still in the bar."""
+        if not spells:
+            return 0
+        now = [c for c in read_bar(self.device.capture(), self.bar) if c.kind == SPELL and not c.used]
+        shifts = [b.x0 - a.x0 for a, b in zip(spells, now, strict=False)]
+        if len(now) != len(spells) or max(shifts) - min(shifts) > 10 or abs(shifts[0]) < 40:
+            return 0
+        log.info("troop bar moved %+d px since it was read", shifts[0])
+        return shifts[0]
+
+    def _deploy_leftovers(self, frame: Frame, out: AttackOutcome) -> bool:
+        """#19: deploy troops and cast spells that are still ready in the bar during the battle: bonus
+        troops that joined later, and cards a refused tap left behind. False when there are none."""
+        if self._targets is None:
+            return False
+        kinds = (TROOP, SPELL) if self.cfg.cast_spells else (TROOP,)
+        left = [c for c in read_bar(frame.bgr, self.bar) if c.kind in kinds and not c.used]
+        for card in left:
+            deploy = self._deploy_troop if card.kind == TROOP else self._cast_spell
+            taps, ok = deploy(card, self._points if card.kind == TROOP else self._targets)
+            out.taps += taps
+            if ok:
+                out.deployed[card.kind] = out.deployed.get(card.kind, 0) + 1
+            log.info("%s card@%d still in the bar: %s", card.kind, card.x0,
+                     "deployed" if ok else "could not be deployed")
+        return bool(left)
+
     def _deploy_troop(self, card: Card, points: list) -> tuple[int, bool]:
         """Tap until the card greys out; return False if emptying it cannot be confirmed.
 
@@ -396,7 +502,7 @@ class AttackTask:
         self._pause()
         last = capture_bar(self.device)
         order = spread(targets, len(targets) // 2, len(targets))  # different spots, middle first
-        taps = 0
+        taps = misses = 0
         while taps < self.cfg.max_spell_taps and not self.nav.stop.is_set():
             self.device.tap(*self.nav.human.near(*order[taps % len(order)]))
             taps += 1
@@ -404,8 +510,13 @@ class AttackTask:
             now = capture_bar(self.device)
             if is_used(now, card, self.bar):
                 return taps, True
-            if count_change(last, now, card) < 3.0:
-                return taps, False  # the tap cast nothing (on a UI box, or the card is not selected)
+            if self._use_abilities(now):
+                self._tap_card(card)  # the hero card took the selection: pick the spell again
+                self._pause()
+            # A tap that cast nothing (a UI box, a spot the game refused): try other spots, not for ever.
+            misses = misses + 1 if count_change(last, now, card) < 3.0 else 0
+            if misses >= self.cfg.spell_misses:
+                return taps, False
             last = now
         return taps, False
 
