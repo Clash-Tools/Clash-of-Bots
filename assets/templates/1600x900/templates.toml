@@ -296,3 +296,21 @@ scales = [1.0, 1.02]
 [templates.recipes_list_open]
 region = [880, 64, 175, 110]
 scales = [1.0, 1.02]
+
+# Elixir collector tanks on a scouted base at full zoom-out (#22), averaged over several bases. The tank
+# has three looks: a ring (just emptied), a plain dome (part full) and a cup with a darker side (full).
+# Colour, because the looks differ by little in gray. cob/attack/collectors.py takes the best of the three.
+[templates.collector_low]
+region = [0, 90, 1600, 625]
+threshold = 0.8
+gray = false
+
+[templates.collector_half]
+region = [0, 90, 1600, 625]
+threshold = 0.8
+gray = false
+
+[templates.collector_full]
+region = [0, 90, 1600, 625]
+threshold = 0.8
+gray = false

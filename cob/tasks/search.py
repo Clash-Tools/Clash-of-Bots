@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 
+from cob.attack.collectors import read_collectors
 from cob.attack.loot import Loot, LootReader, better, minimums, worth_attacking
 from cob.core.config import FarmConfig
 from cob.core.snapshots import save_snapshot
@@ -145,7 +146,7 @@ class SearchTask:
             if loot is not None:
                 seen.append(loot)
                 log.info("base %d: %s", nexts + 1, loot)
-                if worth_attacking(loot, self.cfg, nexts):
+                if worth_attacking(loot, self.cfg, nexts) and self._dead_enough():
                     return SearchOutcome(ACCEPTED, loot, nexts, own_gold, best, seen=seen)
             else:
                 log.warning("base %d: loot unreadable, skipping", nexts + 1)
@@ -167,6 +168,20 @@ class SearchTask:
                 log.info("after %d nexts: looking for gold + elixir %s or dark %s", nexts, f"{low[0]:,}",
                          f"{low[1]:,}")
             self._wait_next_base(loot)
+
+    def _dead_enough(self) -> bool:
+        """#22: enough full elixir collectors on the base shown now (always true with the filter off).
+        A second look, because a collector can be hidden for a moment by a hero, a sparkle or the fade-in."""
+        need = self.cfg.dead_collectors
+        if need <= 0:
+            return True
+        for _ in range(2):
+            found = read_collectors(Frame(self.device.capture()), self.nav.store)
+            if found.full >= need:
+                log.info("dead base: collectors %s", found)
+                return True
+        log.info("not a dead base: collectors %s (need %d full)", found, need)
+        return False
 
     def _wait_next_base(self, previous: Loot | None) -> None:
         """After Next: the new base is there once the screen changes (clouds, battle) or the loot shown

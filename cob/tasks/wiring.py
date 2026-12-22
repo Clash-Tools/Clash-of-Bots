@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from cob.attack.geometry import load_attack_config
@@ -289,6 +289,8 @@ def build_farm(serial: str, templates: Path | None = None, cfg: FarmConfig | Non
     from cob.core import flags
 
     stream = bool(cfg.live_stream) and flags.enabled("live_stream")  # D-037, experimental (D-038)
+    if not flags.enabled("dead_bases"):  # #22, experimental (D-038)
+        cfg = replace(cfg, dead_collectors=0)
     nav = Navigator(open_device(serial, stream=stream),  # phones: display mode on
                     ScreenClassifier(store))
     search = SearchTask(nav, LootReader(digits, regions["loot"]), bar, cfg)

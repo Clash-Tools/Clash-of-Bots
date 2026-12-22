@@ -58,6 +58,9 @@ FLAGS: tuple[Flag, ...] = (
     Flag("live_stream", "Live screen stream (phones)",
          "Automation > Farming Heuristics switch: waits watch an H.264 stream of the phone screen, actions "
          "still use screenshots. Speed-up not measured live yet.", EXPERIMENTAL, 37),
+    Flag("dead_bases", "Dead bases only",
+         "Automation > Farming Heuristics: attack only bases with full elixir collectors. Read from saved "
+         "screenshots so far, not run live yet; dark elixir drills are not read.", EXPERIMENTAL, 22),
     Flag("clan_games", "Clan Games",
          "Automation tab for Clan Games. Placeholder only: nothing is automated yet.", INCOMPLETE, 1),
     Flag("building_upgrades", "Building and lab upgrades",
