@@ -24,6 +24,12 @@ priority = 93
 all = ["reward_skip"]
 to_home = "tap reward_skip"
 
+# What was in the chest, with Continue (and Skip). Another chest can follow it: two in a row on 2026-12-26.
+[screens.REWARD_ITEM]
+priority = 94
+all = ["reward_continue"]
+to_home = "tap reward_continue"
+
 # Real-money offer from LDPlayer over the game (game buttons show through it): close it, nothing else.
 [screens.LDPLAYER_TOPUP]
 priority = 98

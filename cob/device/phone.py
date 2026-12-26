@@ -40,6 +40,7 @@ STAY_ON = "stay_on_while_plugged_in"
 STAY_ON_ALL = "7"  # AC + USB + wireless
 # system settings saved and put back, with the value set while the bot runs (portrait phones)
 ROTATION = {"accelerometer_rotation": "0", "user_rotation": "1"}
+RELOCK_EVERY_S = 20.0  # pause between checks for a lost landscape lock
 # #86: "stay on while plugged in" does nothing on battery, so a Wi-Fi phone timed out and locked mid-run.
 SCREEN_TIMEOUT = ("screen_off_timeout", "1800000")  # 30 min while the bot runs; restored afterwards
 # Put back instead of the bot's own values when a saved record holds them (a phone stuck awake).
@@ -229,9 +230,28 @@ class PhoneDevice(AdbDevice):
 
     def capture(self, retries: int = 2):
         frame = super().capture(retries)
+        if frame.shape[0] > frame.shape[1] and self._relock_landscape():
+            frame = super().capture(retries)
         if self.x0 and frame.shape[1] >= self.x0 + TARGET_SIZE[0]:
             frame = frame[:, self.x0:self.x0 + TARGET_SIZE[0]].copy()
         return frame
+
+    def _relock_landscape(self) -> bool:
+        """The screen is upright although the bot locked it to landscape: lock it again. True when it was
+        lost. Live 2026-12-26 (Android 16): the lock was gone after a game restart, the game drew itself
+        into a strip of an upright screen and no screen was recognised any more. A launcher that is
+        always upright is no lost lock."""
+        now = time.monotonic()
+        if not self._active or now < getattr(self, "_relock_after", 0.0):
+            return False
+        self._relock_after = now + RELOCK_EVERY_S
+        if all(self._shell(f"settings get system {k}").strip() == v for k, v in ROTATION.items()):
+            return False
+        log.warning("phone %s: landscape lock was lost; locking it again", self.serial)
+        for key, value in ROTATION.items():
+            self._shell(f"settings put system {key} {value}")
+        self.sleep_s(2.0)  # the display turns
+        return True
 
     def capture_rows(self, y0: int, y1: int):
         frame = super().capture_rows(y0, y1)

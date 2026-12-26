@@ -1,10 +1,11 @@
 # Named read regions for 1600x900 @ 240 DPI: [x, y, w, h]. Wide enough for 7-digit values.
 
 # Attack search / battle: "Available Loot" rows (digits/loot glyphs)
+# Since the December 2026 update the rows sit 2 / 3 / 6 px lower; the boxes cover both places.
 [loot]
-gold = [74, 112, 146, 32]
-elixir = [74, 158, 146, 34]
-dark = [74, 206, 146, 34]
+gold = [74, 112, 146, 36]
+elixir = [74, 158, 146, 40]
+dark = [74, 206, 146, 44]
 
 # Own resources, top-right bar (same font as loot -> digits/loot glyphs). Numbers are right-aligned.
 [bar]

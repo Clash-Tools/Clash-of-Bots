@@ -90,6 +90,10 @@ def parts():
     ("wide_b", Loot(548_370, 607_216, 5_241)),
     ("wide_c", Loot(1_358_928, 1_334_275, 7_618)),
     ("wide_d", Loot(320_000, 183_055, 300)),
+    # December 2026: the rows sit lower, dark by 6 px; it was read as 1 214, 161 and 21
+    ("low_a", Loot(505_178, 482_582, 12_154)),
+    ("low_b", Loot(983_206, 567_265, 1_561)),
+    ("event_2x", Loot(3_872_428, 3_951_464, 21_030)),
 ])
 def test_loot_rows_keep_their_leading_digit(parts, name, want):
     # #91: elixir and dark start a few px left of gold; the old region (x 80) cut their first digit
@@ -100,7 +104,8 @@ def test_loot_rows_keep_their_leading_digit(parts, name, want):
     from cob.vision.frame import Frame
 
     frame = np.zeros((900, 1600, 3), np.uint8)
-    frame[100:250, 0:260] = cv2.imread(str(Path(__file__).parent / "fixtures" / "bar" / f"loot_{name}.png"))
+    rows = cv2.imread(str(Path(__file__).parent / "fixtures" / "bar" / f"loot_{name}.png"))
+    frame[100:100 + len(rows), 0:260] = rows
     assert parts[1].read(Frame(frame)) == want
 
 

@@ -27,6 +27,15 @@ hand-written highlights go under Unreleased and are moved into the next release.
   then set it under Automation > Farming Heuristics.
 - **Attack near the collectors (#23, experimental):** deploys on the side of the base nearest the elixir
   collectors that have loot in them, when that side has room. Hidden behind its switch in Developer options.
+- **Daily 5-star reward:** the bot claims the new Star Bonus and opens the red boxes, also when two come one
+  after the other, then goes on farming. Before, it got stuck there and restarted the game.
+- **App icon:** Linux shows the new robot logo in the menu and dock (it still had the old "CoB" drawing), and the
+  Windows exe has its icon in Explorer and the taskbar. The logo sits on a light tile, so it also shows on dark
+  taskbars.
+- **Dark elixir of a base is read right again:** since the December update the number sits lower and lost
+  digits (21 030 was read as 21), so "minimum dark elixir" skipped good bases.
+- **Phones:** when Android drops the landscape lock during a run (seen after a game restart), the bot sets it
+  again. Before, no screen was recognised any more until the run was stopped.
 - Pressing Stop while the bot looks for a base is logged as "stopped". It was reported as "could not reach
   home", with a failure report.
 - **Privacy:** clan names that were still readable in the test screenshots are blurred, and a check now

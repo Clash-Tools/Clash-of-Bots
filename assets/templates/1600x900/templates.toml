@@ -268,7 +268,11 @@ region = [740, 655, 180, 105]
 scales = [1.0, 0.98]
 
 [templates.reward_skip]
-region = [1400, 760, 200, 110]
+region = [1340, 760, 260, 140]
+scales = [1.0, 0.98]
+
+[templates.reward_continue]
+region = [640, 740, 320, 130]
 scales = [1.0, 0.98]
 
 # Builder Base collector bubbles (purple elixir drop, gold bar, gem mine), captured fully zoomed out

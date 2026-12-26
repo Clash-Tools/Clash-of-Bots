@@ -56,6 +56,7 @@ SCREENS = {
     "home_star_bonus": "HOME_STAR_BONUS",
     "star_bonus_claim": "STAR_BONUS_CLAIM",  # December 2026: Claim, then a chest
     "reward_chest": "REWARD_CHEST",
+    "reward_item": "REWARD_ITEM",  # enlarged from a small live picture (2026-12-26)
     "bb_stage1_countdown": "BB_STAGE_WAIT",
     "bb_battle_stage2_countdown": "BB_STAGE_WAIT",
     "home_zoomed_no_boat": "HOME",
@@ -159,8 +160,9 @@ def test_new_star_bonus_is_claimed_and_its_chest_opened():
 
     class Bonus:
         serial = "fake"
-        shown = ["star_bonus_claim", "reward_chest", "home"]
-        buttons = [(710, 690, 280, 100), (1400, 780, 190, 70)]  # Claim, Skip
+        shown = ["star_bonus_claim", "reward_chest", "reward_item", "reward_chest", "reward_item", "home"]
+        chest = [(1400, 780, 190, 70), (665, 770, 245, 85)]  # Skip, Continue
+        buttons = [(710, 690, 280, 100), *chest, *chest]  # Claim, then two chests
 
         def capture(self):
             return _frame(self.shown[0])
