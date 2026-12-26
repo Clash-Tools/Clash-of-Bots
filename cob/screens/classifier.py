@@ -8,7 +8,7 @@ screens.toml:
   any  = ["builder_icon", "shop_button"]   # if non-empty, at least one must match
   none = ["next_button"]       # none may match (disambiguates look-alike screens)
   to_home = "wait"             # navigator action towards HOME: wait | back | stop | tap <tpl> [<tpl>...]
-                               # | swipe x1 y1 x2 y2; "A else B" runs B when A did nothing
+                               # | swipe x1 y1 x2 y2 | press x y; "A else B" runs B when A did nothing
 """
 
 from __future__ import annotations

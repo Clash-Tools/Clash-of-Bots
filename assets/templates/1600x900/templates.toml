@@ -257,7 +257,7 @@ scales = [1.0, 1.02]  # phones draw dialogs ~2 % larger
 [templates.star_bonus_okay]
 region = [730, 725, 150, 85]
 
-# STAR_BONUS_CLAIM / REWARD_CHEST: since December 2026 the daily bonus is claimed and opens a chest
+# STAR_BONUS_CLAIM / REWARD_*: since December 2026 the daily bonus is claimed and brings a reward box
 # (moto g84, 2026-12-09)
 [templates.star_bonus_received]
 region = [480, 130, 640, 115]
@@ -268,11 +268,15 @@ region = [740, 655, 180, 105]
 scales = [1.0, 0.98]
 
 [templates.reward_skip]
-region = [1340, 760, 260, 140]
+region = [1400, 760, 200, 110]
+scales = [1.0, 0.98]
+
+[templates.reward_table]
+region = [1330, 325, 270, 190]
 scales = [1.0, 0.98]
 
 [templates.reward_continue]
-region = [640, 740, 320, 130]
+region = [620, 700, 340, 190]
 scales = [1.0, 0.98]
 
 # Builder Base collector bubbles (purple elixir drop, gold bar, gem mine), captured fully zoomed out
