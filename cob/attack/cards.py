@@ -262,8 +262,8 @@ def observe(lib: CardLibrary, bgr: np.ndarray, cards: list[Card]) -> list[str | 
 
 
 def export_labelled(lib: CardLibrary, dest: Path, resolution: str = "1600x900") -> int:
-    """Zip the labelled pictures in the data repository's layout (detection/<res>/cards/<id>[-n].png) with
-    cards.json listing unit and file, for clash-of-bots-data's tools/import_cards.py. Returns the count."""
+    """Zip the labelled pictures in the unit database's layout (detection/<res>/cards/<id>[-n].png) with
+    cards.json listing unit and file, for scripts/units/import_cards.py. Returns the count."""
     import zipfile
 
     files = sorted(lib.labelled_dir.glob("*.png"))

@@ -1,8 +1,8 @@
 """Cards page (troop detection): label the troop-bar cards the bot saw but does not know yet.
 
 Each battle saves pictures of unrecognised cards. Pick the unit for a picture once and the bot recognises
-that card from the next battle on; Export writes the labelled pictures for the clash-of-bots-data
-repository so every user gets them.
+that card from the next battle on; Export writes the labelled pictures for the unit
+database (assets/units) so every user gets them.
 """
 
 from __future__ import annotations
