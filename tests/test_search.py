@@ -248,6 +248,18 @@ def test_army_still_training_is_an_army_wait(parts, monkeypatch):
     assert dev.showing == "home"  # left the menu
 
 
+def test_stop_during_the_search_is_no_failure_to_report(parts, monkeypatch, caplog):
+    import cob.tasks.search as search_mod
+
+    shots = []
+    monkeypatch.setattr(search_mod, "save_snapshot", lambda *a, **kw: shots.append(a[1]))
+    task = _task(parts, FakeDevice("home"))
+    task.nav.stop.set()
+    out = task.run(dry_run=False)
+    assert out.status == FAILED and out.reason == "stopped"
+    assert shots == [] and "could not return home" not in caplog.text
+
+
 def test_next_base_skips_the_shown_base_and_searches_on(parts):
     # the attack could not see search_e's outline: Next, and the next base that passes is attacked
     dev = FakeDevice("search_e", "~searching", "search_a", "home")

@@ -29,6 +29,7 @@ SEARCH_BLOCKED = "SEARCH_BLOCKED"
 BLOCKED_REASON = "search blocked: try again later"
 ARMY_NOT_READY = "army review without Attack! button (army not ready?)"
 HOME_FAILED = "could not reach home"
+STOPPED = "stopped"  # by the user: not a failure to report
 ARMY_TRAINING = "ARMY_TRAINING"  # attack menu with "Attack available in:" instead of Find a Match
 ATTACK_SEARCH = "ATTACK_SEARCH"
 BATTLE = "BATTLE"  # the scout timer ran out and the battle started on the base being looked at
@@ -69,10 +70,10 @@ class SearchTask:
         self.battle_tap_wait_s = battle_tap_wait_s
 
     def run(self, dry_run: bool = True) -> SearchOutcome:
-        out = self._search()
+        out = self._stopped(self._search())
         log.info("search %s after %d nexts: %s%s", out.status, out.nexts, out.loot or "-",
                  f" ({out.reason})" if out.reason else "")
-        if out.status == FAILED and out.reason != ARMY_NOT_READY:  # waiting for the army is no failure
+        if out.status == FAILED and out.reason not in (ARMY_NOT_READY, STOPPED):  # neither is a failure
             # #178: the screen that showed instead of the one waited for
             seen = getattr(self.nav, "last_unwanted", None)
             save_snapshot(self.device.capture(), f"search_failed_{out.reason[:30]}", device=self.device,
@@ -80,6 +81,13 @@ class SearchTask:
                           images={"seen": seen[1].bgr} if seen else None)
         if dry_run or not out.attack:
             self._leave()
+        return out
+
+    def _stopped(self, out: SearchOutcome) -> SearchOutcome:
+        """Stop cuts every wait short, which looks like a missing screen (live 2026-12-26: "could not reach
+        home" and a failure report a moment after Stop)."""
+        if out.status == FAILED and self.nav.stop.is_set():
+            out.reason = STOPPED
         return out
 
     def _search(self) -> SearchOutcome:
@@ -119,6 +127,7 @@ class SearchTask:
         else:
             self._wait_next_base(after.loot)
             out = self._browse(after.nexts + 1, after.best_skipped, list(after.seen))
+        out = self._stopped(out)
         log.info("search %s after %d nexts: %s%s", out.status, out.nexts, out.loot or "-",
                  f" ({out.reason})" if out.reason else "")
         if not out.attack:
@@ -229,7 +238,7 @@ class SearchTask:
 
     def _leave(self) -> None:
         """End the search without attacking and return home (dry run, low gold, failures)."""
-        if not self.nav.go_home().ok:
+        if not self.nav.go_home().ok and not self.nav.stop.is_set():
             log.warning("could not return home after search")
 
     def _tap(self, got, name: str) -> bool:
