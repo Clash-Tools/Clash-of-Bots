@@ -81,10 +81,12 @@ def test_flags_show_the_features(qapp, monkeypatch):
 
     monkeypatch.setenv("COB_FLAGS", "clan_games,building_upgrades,profile_rotation,coc_api_sync,"
                                     "live_stream,dead_bases,near_collectors,"
+                                    "town_hall_filter,"
                                     "-builder_base,-card_labelling")
     win = MainWindow(devices=lambda: [])
     a = win.automation
     assert not a.tabs.buttons["games"].isHidden() and not a.upgrades_note.isHidden()
+    assert not a.town_hall_field.isHidden()
     assert not a.near_row.isHidden() and not a.stream_row.isHidden() and not a.dead_field.isHidden()
     assert a.tabs.buttons["builder"].isHidden() and win.dashboard.mode.isHidden()
     p = win.profiles_page

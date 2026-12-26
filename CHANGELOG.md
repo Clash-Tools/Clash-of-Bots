@@ -27,6 +27,8 @@ hand-written highlights go under Unreleased and are moved into the next release.
   then set it under Automation > Farming Heuristics.
 - **Attack near the collectors (#23, experimental):** deploys on the side of the base nearest the elixir
   collectors that have loot in them, when that side has room. Hidden behind its switch in Developer options.
+- **Town Hall filter (#34, experimental):** the search can skip bases above a set Town Hall level. It
+  recognises levels 13 to 18. Hidden behind its switch in Developer options.
 - **New Star Bonus (December 2026):** the bot now claims the daily bonus and opens the chest that follows.
   Before, it did not know these screens: it restarted the game or ended the attack with "could not return
   home".

@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 
 from cob.attack.collectors import read_collectors
 from cob.attack.loot import Loot, LootReader, better, minimums, worth_attacking
+from cob.attack.townhall import read_town_hall
 from cob.core.config import FarmConfig
 from cob.core.snapshots import save_snapshot
 from cob.screens.navigator import HOME, Navigator
@@ -146,7 +147,7 @@ class SearchTask:
             if loot is not None:
                 seen.append(loot)
                 log.info("base %d: %s", nexts + 1, loot)
-                if worth_attacking(loot, self.cfg, nexts) and self._dead_enough():
+                if worth_attacking(loot, self.cfg, nexts) and self._weak_enough() and self._dead_enough():
                     return SearchOutcome(ACCEPTED, loot, nexts, own_gold, best, seen=seen)
             else:
                 log.warning("base %d: loot unreadable, skipping", nexts + 1)
@@ -168,6 +169,16 @@ class SearchTask:
                 log.info("after %d nexts: looking for gold + elixir %s or dark %s", nexts, f"{low[0]:,}",
                          f"{low[1]:,}")
             self._wait_next_base(loot)
+
+    def _weak_enough(self) -> bool:
+        """#34: no Town Hall above the set maximum on the base shown now (0 = any). One that is not
+        recognised passes: below 13 there is no picture, and those bases are the weak ones."""
+        most = self.cfg.max_town_hall
+        if most <= 0:
+            return True
+        level = read_town_hall(Frame(self.device.capture()), self.nav.store)
+        log.info("town hall %s (maximum %d)", level or "not recognised", most)
+        return level is None or level <= most
 
     def _dead_enough(self) -> bool:
         """#22: enough full elixir collectors on the base shown now (always true with the filter off).
