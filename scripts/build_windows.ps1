@@ -11,6 +11,10 @@ Write-Host "building Clash of Bots $Version (file version $FileVersion)"
 $dist = "build/ClashOfBots"
 if (Test-Path build) { Remove-Item -Recurse -Force build }
 
+# The icon Explorer, the taskbar and shortcuts show for the exe.
+uv run python -m cob.ui.app_icon build/icons
+if ($LASTEXITCODE -ne 0) { throw "icon failed" }
+
 # One exe for GUI and CLI: "hide" keeps a console program (terminals wait, exit codes work) and
 # hides the console window Windows opens on double-click, so only the GUI shows (D-019).
 # Nuitka logs progress to stderr; Windows PowerShell 5.1 turns redirected native stderr into
@@ -21,6 +25,7 @@ uv run python -m nuitka `
     --assume-yes-for-downloads `
     --enable-plugin=pyside6 `
     --windows-console-mode=hide `
+    --windows-icon-from-ico=build/icons/clash-of-bots.ico `
     --python-flag=-m `
     --include-package=cob `
     --include-data-dir=assets=assets `

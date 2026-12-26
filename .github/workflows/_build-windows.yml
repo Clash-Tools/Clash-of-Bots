@@ -52,6 +52,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "selftest failed: $LASTEXITCODE" }
           $v = & $exe --version
           if ($v -ne "cob ${{ steps.ver.outputs.version }}") { throw "version mismatch: $v" }
+      - name: The exe has its icon
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $exe = (Resolve-Path "build/ClashOfBots/ClashOfBots.exe").Path
+          $px = [System.Drawing.Icon]::ExtractAssociatedIcon($exe).ToBitmap().GetPixel(16, 13)
+          Write-Host "pixel: $px"
+          # The robot's head, #0F766E; the default exe icon has nothing like it there.
+          if ($px.A -lt 200 -or $px.R -gt 90 -or $px.G -lt 80) { throw "exe icon missing: $px" }
       - name: Zip + checksum
         shell: pwsh
         run: |

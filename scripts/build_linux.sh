@@ -31,15 +31,8 @@ uv run python -m nuitka \
 # Nuitka names the folder after the package (cob.dist); normalise.
 mv build/cob.dist "$dist"
 
-# The app icon is drawn in code (cob/ui/theme.py); render it once for the menu entry.
-QT_QPA_PLATFORM=offscreen uv run python - <<'EOF'
-from PySide6.QtGui import QGuiApplication
-
-from cob.ui.theme import app_icon
-
-app = QGuiApplication([])
-assert app_icon(256).pixmap(256, 256).save("build/clash-of-bots.png")
-EOF
+# The app icon in every size, for the menu entry.
+uv run python -m cob.ui.app_icon build/icons
 
 # .deb + .rpm (layout, dependencies and launchers in packaging/linux/nfpm.yaml).
 for fmt in deb rpm; do
@@ -53,7 +46,7 @@ mkdir -p "$appdir/opt"
 cp -a "$dist" "$appdir/opt/clash-of-bots"
 install -m 755 packaging/linux/AppRun "$appdir/AppRun"
 cp packaging/linux/clash-of-bots.desktop "$appdir/"
-cp build/clash-of-bots.png "$appdir/clash-of-bots.png"
+cp build/icons/256.png "$appdir/clash-of-bots.png"
 ln -s clash-of-bots.png "$appdir/.DirIcon"
 runtime=()
 if [[ -n "${APPIMAGE_RUNTIME:-}" ]]; then
