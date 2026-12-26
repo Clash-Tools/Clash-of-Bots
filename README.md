@@ -89,7 +89,7 @@ Stored in `%LOCALAPPDATA%\ClashOfBots\farm.json` (edited from the Settings tab, 
 
 ## Development
 ```
-git config core.hooksPath .githooks       # once per clone: ruff + tests run before every push
+git config core.hooksPath .githooks       # once per clone: privacy check, ruff + tests
 uv sync --python 3.13 --group build
 uv run ruff check .
 uv run pytest -q

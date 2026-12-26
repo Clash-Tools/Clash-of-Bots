@@ -31,19 +31,26 @@ record in [DECISIONS.md](DECISIONS.md).
     never logged, and never appear in error messages.
 11. **Reports are private by default.** Failure reports never keep screenshots of other apps or the
     notification shade; exports warn that they may contain the player's village.
-12. **No personal data in the repository.** Test screenshots are committed only after
-    `scripts/anonymize_fixtures.py` has blurred player, clan and opponent names. No device serials, real
-    IP addresses, account names, e-mail addresses or local paths in code, comments, docs or tests (use
-    placeholders such as `AB12CD34EF` and `192.168.1.5`).
+12. **No personal data in the repository. Hard guardrail, no exceptions.** Nothing about a real person:
+    no player, clan or opponent names, player tags, account names, e-mail addresses, device serials, real
+    IP addresses, local paths, keys or tokens, in code, comments, docs, tests, pictures or commit messages.
+    Use placeholders such as `AB12CD34EF` and `192.168.1.5`.
+    - `scripts/privacy_check.py` enforces it on every commit (hooks), every push and every pull request.
+      It has no ignore switch. Never go around it with `--no-verify`; a finding is fixed by removing the data.
+    - **Every picture is looked at by eye, at full size,** before it is committed. Names are blurred with
+      `scripts/anonymize_fixtures.py`, including the clan name under clan castles. The review is recorded for
+      exactly those bytes with `scripts/privacy_check.py approve`; any later change needs a new review.
+    - A new allowed placeholder or a weaker pattern needs its own pull request.
+    - Personal data that was pushed is reported to the maintainer at once: removing the file does not remove
+      it from the git history.
 
 ## 3. Code and content we may use
 
 13. **Clean room.** Never copy code, templates, images or data files from other bots (MyBot, ACBot,
     BasePilot, ...) or from decompiled programs. Other projects may inspire an idea; the implementation is
     written from scratch. Templates are cropped by us from our own screens.
-14. **Game data comes from the game.** Unit stats come from the separate
-    [clash-of-bots-data](https://github.com/Clash-Tools/clash-of-bots-data) repository, built from the game's
-    own files. No scraping of fan sites at run time.
+14. **Game data comes from the game.** Unit stats in `assets/units` are built from the game's own files by
+    `scripts/units/`. No scraping of fan sites at run time.
 15. **Licence.** The project is GPL-3.0. New dependencies must be GPL-compatible, pinned, and listed in
     [DEPENDENCIES.md](DEPENDENCIES.md) with the reason; ask before adding one.
 16. **Not affiliated with Supercell.** The project is non-commercial, never uses Supercell's logos as its

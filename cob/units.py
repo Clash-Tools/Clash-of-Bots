@@ -1,7 +1,7 @@
-"""The unit database (troops, spells, heroes, pets) bundled from Clash-Tools/clash-of-bots-data.
+"""The unit database (troops, spells, heroes, pets) in assets/units.
 
-assets/units holds a pinned tag of that repository (scripts/update_units.py): index.json, one JSON file per
-unit and the troop-bar card pictures the bot recognises units by. The bot only reads it.
+index.json, one JSON file per unit and the troop-bar card pictures the bot recognises units by. They are
+built by the tools in scripts/units (see assets/units/README.md); the bot only reads them.
 """
 
 from __future__ import annotations

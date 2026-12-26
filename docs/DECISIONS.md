@@ -492,3 +492,21 @@ Update 2026-11-10: Settings > About also has a visible "Show developer options" 
           with a warning that unfinished features may fail during a run (testers asked for a way in
           that does not need the hidden clicks). The seven clicks stay as a shortcut.
 
+
+## D-039: One repository, with an enforced privacy check  (ACCEPTED 2026-12-26)
+Date: 2026-12-26   Model: Claude Opus 5.6
+Context:  Unit data and its pictures lived in Clash-Tools/clash-of-bots-data (D-033) and were copied here by
+          tag. Only this app uses them, and a picture needs its code, threshold and test in the same change.
+          Reviewing all pictures also showed clan names under clan castles in 22 test screenshots, and part
+          of a player name in one: rule 12 relied on people remembering it.
+Options:  1) One repository, privacy rule enforced by a script in hooks and CI
+          2) Keep two repositories and copy by tag
+          3) Keep pictures out of git and download them at build time
+Chosen:   1. The unit tools moved to scripts/units and write to assets/units; this replaces the separate
+          repository of D-033 (the data itself and D-036 stay as they are). scripts/privacy_check.py searches
+          text and commit messages, and refuses any picture whose SHA-256 is not in
+          privacy/reviewed-images.txt, which records that somebody looked at exactly those bytes.
+          .git/private-words holds each developer's own names and is never committed.
+Why:      One change is one pull request, and a leak fails the check instead of depending on memory.
+Trade-off: Every new or changed picture needs an approve step; approval is only as good as the look.
+Revisit if: a second application needs the unit data.

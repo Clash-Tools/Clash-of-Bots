@@ -7,6 +7,9 @@ uv run pytest -q           # expect: N passed, 0 failed
 uv run cob selftest        # expect: selftest ok: ...
 ```
 
+Privacy: the hooks and CI also run `python scripts/privacy_check.py` (rule 12 in [RULES.md](RULES.md)). Put
+your player name, clan name and real name in `.git/private-words`, one per line; that file stays on your disk.
+
 The pre-push hook runs the first two before every push (`git config core.hooksPath .githooks`, once
 per clone; `git push --no-verify` skips it). PR CI is Linux-only (D-012): for a change that may behave
 differently on Windows (signals, paths, subprocess), add the `build-exe` label to the PR or run the

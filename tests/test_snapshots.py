@@ -50,16 +50,16 @@ def test_export_zips_reports_with_text_sanitized(tmp_path):
     frame = np.zeros((10, 10, 3), np.uint8)
     reports = tmp_path / "reports"
     reports.mkdir()
-    save_snapshot(frame, "one", folder=reports, details={"addr": "192.168.0.153:42197"})
+    save_snapshot(frame, "one", folder=reports, details={"addr": "192.168.1.153:42197"})
     log = tmp_path / "session.log"
-    log.write_text("connected 192.168.0.153:42197\n", "utf-8")
+    log.write_text("connected 192.168.1.153:42197\n", "utf-8")
     dest = tmp_path / "out.zip"
     assert export_reports(dest, folder=reports, logs=[log]) == 1
     with zipfile.ZipFile(dest) as z:
         names = z.namelist()
         assert any(n.endswith("/screen.png") for n in names) and "logs/session.log" in names
         text = "".join(z.read(n).decode() for n in names if n.endswith((".json", ".log", ".txt")))
-    assert "192.168.0.153" not in text and "<ip>" in text
+    assert "192.168.1.153" not in text and "<ip>" in text
 
 
 def test_other_apps_are_not_kept_in_reports(tmp_path):

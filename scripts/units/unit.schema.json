@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hrishi072/clash-of-bots-data/schema/unit.schema.json",
+  "title": "Clash of Bots unit",
+  "description": "One unit a player can bring to a battle (troop, super troop, event troop, siege machine, spell, hero or pet), with per-level stats from the game files and the pictures the bot recognises it by.",
+  "type": "object",
+  "required": ["id", "name", "game_name", "kind", "village", "levels", "source", "detection"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9_]+$", "description": "Stable key used by the bot; builder base units start with bb_."},
+    "name": {"type": "string", "minLength": 1, "description": "English in-game name."},
+    "game_name": {"type": "string", "description": "Row name in the game's CSV (matches across versions)."},
+    "global_id": {"type": ["integer", "null"]},
+    "kind": {"enum": ["troop", "super_troop", "event_troop", "siege", "spell", "event_spell", "hero", "pet"]},
+    "village": {"enum": ["home", "builder"]},
+    "housing_space": {"type": ["integer", "null"], "minimum": 0},
+    "dark": {"type": "boolean", "description": "Trained in the dark barracks / dark spell factory."},
+    "flying": {"type": "boolean"},
+    "targets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ground", "air"],
+      "properties": {"ground": {"type": "boolean"}, "air": {"type": "boolean"}}
+    },
+    "preferred_target": {"type": ["string", "null"], "description": "Building or building class it goes for first (Defense, Resource, Wall...)."},
+    "speed": {"type": ["integer", "null"], "description": "Game units (Barbarian 220)."},
+    "range_tiles": {"type": ["number", "null"]},
+    "attack_speed_ms": {"type": ["integer", "null"]},
+    "damage_radius": {"type": ["integer", "null"]},
+    "unlock_town_hall": {"type": ["integer", "null"]},
+    "icon": {"type": ["string", "null"], "description": "Export name of the unit's icon in the game's UI files."},
+    "super_of": {"type": "string", "pattern": "^[a-z0-9_]+$", "description": "id of the troop this super troop replaces."},
+    "super_min_original_level": {"type": ["integer", "null"]},
+    "levels": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["level"],
+        "properties": {
+          "level": {"type": "integer", "minimum": 1},
+          "hitpoints": {"type": "integer"},
+          "dps": {"type": "integer"},
+          "damage": {"type": "integer"},
+          "radius": {"type": "integer"},
+          "hits": {"type": "integer"},
+          "boost_ms": {"type": "integer"},
+          "damage_boost_percent": {"type": "integer"},
+          "speed_boost": {"type": "integer"},
+          "lab_level": {"type": "integer"},
+          "required_town_hall": {"type": "integer"},
+          "upgrade_cost": {"type": "integer"},
+          "upgrade_resource": {"type": "string"},
+          "upgrade_hours": {"type": "integer"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": ["game_version"],
+      "properties": {"game_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$"}},
+      "additionalProperties": false
+    },
+    "detection": {
+      "type": "object",
+      "required": ["cards"],
+      "additionalProperties": false,
+      "properties": {
+        "cards": {
+          "type": "array",
+          "description": "Troop-bar card pictures (portrait only, no count or level badge).",
+          "items": {
+            "type": "object",
+            "required": ["file", "resolution"],
+            "additionalProperties": false,
+            "properties": {
+              "file": {"type": "string", "pattern": "^detection/[0-9]+x[0-9]+/cards/[a-z0-9_]+(-[a-z0-9]+)?\\.png$"},
+              "resolution": {"type": "string", "pattern": "^[0-9]+x[0-9]+$"},
+              "variant": {"type": "string", "description": "e.g. default, skin name, event look."},
+              "note": {"type": "string"}
+            }
+          }
+        },
+        "portrait": {
+          "type": "object",
+          "description": "Troop-bar portrait band rendered from the game's icon (tools/portraits.py): BGRA, transparent where the card background shows, with `margin` px around the band.",
+          "required": ["file", "resolution", "margin", "export", "game_version"],
+          "additionalProperties": false,
+          "properties": {
+            "file": {"type": "string", "pattern": "^detection/[0-9]+x[0-9]+/portraits/[a-z0-9_]+\\.png$"},
+            "resolution": {"type": "string", "pattern": "^[0-9]+x[0-9]+$"},
+            "margin": {"type": "integer", "minimum": 0, "maximum": 32},
+            "export": {"type": "string", "description": "Export name in sc/ui.sc."},
+            "game_version": {"type": "string"}
+          }
+        }
+      }
+    }
+  }
+}

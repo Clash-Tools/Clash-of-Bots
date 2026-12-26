@@ -5,6 +5,10 @@
 Names sit in a few fixed places at the 1600x900 game area; each box is blurred hard enough that no text
 is left, while the colours around it (and every template the tests match) stay as they were. Pick the box
 set from the screen type: --kind home | battle | bb_battle | log, or let it guess from the file name.
+
+The clan name under a clan castle (in your village and in every base you attack) has no fixed place: find it
+at full size and add --box x,y,w,h for it. Then look at the result again and record the review with
+`python scripts/privacy_check.py approve <file>`; without that the commit is refused.
 """
 
 from __future__ import annotations
@@ -49,7 +53,9 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("files", nargs="+", type=Path)
     p.add_argument("--kind", action="append", choices=sorted(BOXES))
+    p.add_argument("--box", action="append", default=[], metavar="X,Y,W,H", help="also blur this area")
     a = p.parse_args(argv)
+    extra = [tuple(int(v) for v in b.split(",")) for b in a.box]
     for f in a.files:
         img = cv2.imread(str(f), cv2.IMREAD_UNCHANGED)
         if img is None or img.shape[:2] != (900, 1600):
@@ -59,6 +65,8 @@ def main(argv: list[str] | None = None) -> int:
         for k in kinds:
             for box in BOXES[k]:
                 blur(img, box)
+        for box in extra:
+            blur(img, box)
         # Near-lossless: the red deploy line is 1-2 px wide and a normal re-save moves the base fit.
         params = ([cv2.IMWRITE_JPEG_QUALITY, 100,
                    cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]

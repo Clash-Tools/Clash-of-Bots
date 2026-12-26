@@ -1,0 +1,4 @@
+#!/bin/sh
+# The same privacy rule for the commit message (docs/RULES.md, rule 12).
+set -e
+uv run --no-sync python scripts/privacy_check.py --message "$1"
