@@ -21,15 +21,16 @@ def run_gui(argv: list[str] | None = None) -> int:
     i18n.set_language(prefs.language)
 
     from cob.core.i18n import tr
+    from cob.ui.app_icon import app_icon, identify_app
     from cob.ui.log_bridge import LogBridge, QtLogHandler
     from cob.ui.main_window import MainWindow, reconnect_wifi
-    from cob.ui.shell import logo_icon
     from cob.ui.style import qss
 
     setup_logging()
+    identify_app()
     app = QApplication.instance() or QApplication(argv if argv is not None else sys.argv)
     qss.apply(app)
-    app.setWindowIcon(logo_icon())
+    app.setWindowIcon(app_icon())
     bridge = LogBridge()
     handler = QtLogHandler(bridge)
     logging.getLogger().addHandler(handler)

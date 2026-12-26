@@ -346,6 +346,10 @@ class Navigator:
                     return True
             log.debug("nav: none of %s visible", args)
             return False
+        if verb == "press":  # a fixed spot, for things that look different each time (reward boxes)
+            x, y = (int(a) for a in args[:2])
+            self.device.tap(*self.human.in_box(x - 40, y - 40, 80, 80))
+            return True
         if verb == "zoom":  # zoom the camera out; nothing done when it is already fully out
             if self._zoomed:
                 return False

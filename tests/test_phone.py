@@ -383,3 +383,32 @@ def test_a_second_ctrl_c_does_not_cut_the_restore_short(fake_phone):
         dev.end()
     assert {f"settings put global {phone.STAY_ON} 0", "wm size reset", "wm density reset"} <= set(shell.cmds)
     assert phone.load_record("AB12CD34EF")["active"] is False
+
+
+def test_a_lost_landscape_lock_is_set_again(fake_phone, monkeypatch):
+    import numpy as np
+
+    dev = fake_phone()
+    dev.begin()
+    upright, flat = np.zeros((1600, 900, 3), np.uint8), np.zeros((900, 1600, 3), np.uint8)
+    frames = [upright, flat, upright]
+    monkeypatch.setattr(phone.AdbDevice, "capture", lambda self, retries=2: frames.pop(0))
+    dev._shell.cmds.clear()
+    assert dev.capture().shape == (900, 1600, 3)  # the fake phone says accelerometer 1, user rotation 0
+    assert "settings put system user_rotation 1" in dev._shell.cmds
+    dev._shell.cmds.clear()
+    assert dev.capture().shape == (1600, 900, 3) and dev._shell.cmds == []  # not again right away
+
+
+@pytest.mark.parametrize("active, locked", [(False, False), (True, True)])
+def test_an_upright_screen_is_left_alone(fake_phone, monkeypatch, active, locked):
+    """Not the bot's mode, or the lock is still there and the launcher itself is upright."""
+    import numpy as np
+
+    dev = fake_phone()
+    dev._active = active
+    if locked:
+        dev._shell.out.update({f"settings get system {k}": v for k, v in phone.ROTATION.items()})
+    monkeypatch.setattr(phone.AdbDevice, "capture", lambda self, retries=2: np.zeros((1600, 900, 3)))
+    assert dev.capture().shape == (1600, 900, 3)
+    assert not [c for c in dev._shell.cmds if "put" in c]

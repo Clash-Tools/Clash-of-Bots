@@ -13,14 +13,28 @@ priority = 94
 all = ["star_bonus_title"]
 to_home = "tap star_bonus_okay"
 
-# The same bonus since December 2026: Claim, then a chest to tap open. Skip opens the chest at once.
+# The same bonus since December 2026: Claim, then a red box (Snack Pack) on a table, one at 2 stars and one at 5
+# stars. It needs one tap per rolling pin in the counter below it (4 seen); then it opens and shows the
+# reward with Continue. Another box can follow.
 [screens.STAR_BONUS_CLAIM]
 priority = 94
 all = ["star_bonus_received"]
 to_home = "tap star_bonus_claim"
 
-[screens.REWARD_CHEST]
+# Known by the bowl on the table, so the number of stars does not matter. Tapped until it is open.
+[screens.REWARD_BOX]
 priority = 93
+all = ["reward_table"]
+to_home = "press 785 460"
+
+[screens.REWARD_ITEM]
+priority = 93
+all = ["reward_continue"]
+to_home = "tap reward_continue"
+
+# Skip comes ~30 s late and did nothing on a 5-star box (live 2026-12-26): only for a step not known above.
+[screens.REWARD_SKIP]
+priority = 92
 all = ["reward_skip"]
 to_home = "tap reward_skip"
 

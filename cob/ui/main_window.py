@@ -38,6 +38,7 @@ from cob.core.i18n import tr
 from cob.core.profiles import Profiles
 from cob.tasks.farm import CycleResult, FarmStats
 from cob.tasks.wiring import FarmParts, build_farm, farm_limits
+from cob.ui.app_icon import app_icon
 from cob.ui.jobs import Job
 from cob.ui.pages.automation import AutomationPage
 from cob.ui.pages.dashboard import DashboardPage
@@ -48,7 +49,7 @@ from cob.ui.pages.logs import LogsPage
 from cob.ui.pages.profiles import ProfilesPage, shown
 from cob.ui.pages.safety import SafetyPage
 from cob.ui.pages.settings import SettingsPage
-from cob.ui.shell import Shell, logo_icon
+from cob.ui.shell import Shell
 from cob.ui.style import tokens
 from cob.ui.style.icons import icon
 from cob.ui.widgets.busy import Spinner
@@ -180,7 +181,7 @@ class MainWindow(QMainWindow):
         self._cycles: list[CycleResult] = []
         self._mode = "home"
         self.setWindowTitle(f"Clash of Bots {__version__}")
-        self.setWindowIcon(logo_icon())
+        self.setWindowIcon(app_icon())
         self.resize(1040, 720)
 
         self.resize(1440, 900)
@@ -659,7 +660,7 @@ class MainWindow(QMainWindow):
         log.info("diagnostics saved (private details removed): %s", dest)
 
     def _make_tray(self) -> QSystemTrayIcon:
-        tray = QSystemTrayIcon(logo_icon(), self)
+        tray = QSystemTrayIcon(app_icon(), self)
         tray.setToolTip(self.windowTitle())
         menu = QMenu()
         show = QAction(tr("Show"), self)
@@ -684,7 +685,7 @@ class MainWindow(QMainWindow):
         if not wanted:
             return
         if self.tray is not None:
-            self.tray.showMessage(title, text, logo_icon(), 8000)
+            self.tray.showMessage(title, text, app_icon(), 8000)
         self._send_alert(title, text, kind == "test")
 
     def _send_alert(self, title: str, text: str, report: bool = False) -> None:

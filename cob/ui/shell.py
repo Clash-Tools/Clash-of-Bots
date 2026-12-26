@@ -7,7 +7,7 @@ from __future__ import annotations
 import time
 
 from PySide6.QtCore import QRectF, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QIcon, QPainter, QPixmap
+from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -55,13 +55,6 @@ def logo_pixmap(size: int = 32) -> QPixmap:
         p.end()
     pm.setDevicePixelRatio(dpr)
     return pm
-
-
-def logo_icon() -> QIcon:
-    ic = QIcon()
-    for s in (16, 24, 32, 48, 64, 128, 256):
-        ic.addPixmap(logo_pixmap(s))
-    return ic
 
 
 class _RailButton(QToolButton):

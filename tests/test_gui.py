@@ -230,13 +230,12 @@ def test_history_tab_loads_file_and_adds_new_cycles(qapp, no_dialogs):
     assert win.history_summary.text().startswith(f"Showing {before + 1} of")
 
 
-def test_theme_and_icon(qapp):
+def test_theme(qapp):
     from PySide6.QtGui import QPalette
 
-    from cob.ui.theme import app_icon, apply_dark
+    from cob.ui.theme import apply_dark
 
     apply_dark(qapp)
-    assert not app_icon().isNull()
     assert qapp.palette().color(QPalette.ColorRole.Window).getRgb()[:3] == (43, 45, 49)
 
 

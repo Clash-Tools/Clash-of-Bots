@@ -23,7 +23,19 @@ contents:
     type: symlink
   - src: ./packaging/linux/clash-of-bots.desktop
     dst: /usr/share/applications/clash-of-bots.desktop
-  - src: ./build/clash-of-bots.png
+  - src: ./build/icons/16.png
+    dst: /usr/share/icons/hicolor/16x16/apps/clash-of-bots.png
+  - src: ./build/icons/24.png
+    dst: /usr/share/icons/hicolor/24x24/apps/clash-of-bots.png
+  - src: ./build/icons/32.png
+    dst: /usr/share/icons/hicolor/32x32/apps/clash-of-bots.png
+  - src: ./build/icons/48.png
+    dst: /usr/share/icons/hicolor/48x48/apps/clash-of-bots.png
+  - src: ./build/icons/64.png
+    dst: /usr/share/icons/hicolor/64x64/apps/clash-of-bots.png
+  - src: ./build/icons/128.png
+    dst: /usr/share/icons/hicolor/128x128/apps/clash-of-bots.png
+  - src: ./build/icons/256.png
     dst: /usr/share/icons/hicolor/256x256/apps/clash-of-bots.png
 
 # adb plus the system libraries Qt's xcb platform plugin loads (Nuitka bundles Qt itself).
