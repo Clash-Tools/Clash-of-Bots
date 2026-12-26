@@ -13,6 +13,12 @@ hand-written highlights go under Unreleased and are moved into the next release.
 
 ## [Unreleased]
 
+## [0.6.8] - 2026-12-26
+
+Channel: **Stable**
+
+### Highlights
+
 ### Highlights
 
 - **Hero ability timing (#33):** Automation > Battle sets how long after deployment hero abilities are used,
@@ -46,6 +52,44 @@ hand-written highlights go under Unreleased and are moved into the next release.
 - **New Star Bonus (December 2026):** the bot now claims the daily bonus and opens the chest that follows.
   Before, it did not know these screens: it restarted the game or ended the attack with "could not return
   home".
+
+### Features
+
+- **attack:** hero ability timing, units left in the bar, new Star Bonus (#59) ([`6db14ec`](https://github.com/Clash-Tools/Clash-of-Bots/commit/6db14ec))
+  - fix(attack): deploy units and spells left in the bar (#19)
+  - fix(nav): claim the new Star Bonus and open its chest (#25)
+  - feat(attack): choose when hero abilities are used (#33)
+- **search:** ask for full elixir collectors before attacking (#22) (#60) ([`51bcbcb`](https://github.com/Clash-Tools/Clash-of-Bots/commit/51bcbcb))
+- **attack:** deploy on the side nearest the collectors (#23) (#61) ([`f5b7343`](https://github.com/Clash-Tools/Clash-of-Bots/commit/f5b7343))
+  - feat(search): ask for full elixir collectors before attacking (#22)
+  - feat(attack): deploy on the side nearest the elixir collectors (#23)
+- **search:** Town Hall level filter (#34) (#62) ([`857ced7`](https://github.com/Clash-Tools/Clash-of-Bots/commit/857ced7))
+  - feat(search): ask for full elixir collectors before attacking (#22)
+  - feat(attack): deploy on the side nearest the elixir collectors (#23)
+  - feat(search): skip bases above a set Town Hall level (#34)
+- **privacy:** enforce no personal data, one repository for unit data (#63) ([`b8fb979`](https://github.com/Clash-Tools/Clash-of-Bots/commit/b8fb979))
+  - scripts/privacy_check.py searches text and commit messages for personal data and refuses pictures nobody has reviewed; hooks and CI run it
+  - blur clan names left in 22 test screenshots and part of a player name in one
+  - move the unit data tools here from clash-of-bots-data (D-039)
+
+### Bug Fixes
+
+- **search:** report a search ended by Stop as stopped (#64) ([`c5ec214`](https://github.com/Clash-Tools/Clash-of-Bots/commit/c5ec214))
+  - Stop cuts every wait short, so the search ended as "could not reach home" and wrote a failure report with a screenshot
+- daily reward boxes, landscape lock, loot reading and app icon (#65) ([`04866b9`](https://github.com/Clash-Tools/Clash-of-Bots/commit/04866b9))
+  - fix(ui): show the app icon on Linux and Windows
+  - Linux packages install the robot logo in every size; they still had the old drawn "CoB" icon
+  - The window names its .desktop file, so Wayland docks show the icon
+  - The Windows exe gets an icon, and its own taskbar ID
+  - The logo sits on a light tile, so it shows on dark taskbars
+  - fix(nav): open the daily reward boxes and keep the landscape lock
+  - The reward in a box (Continue) is a known screen, and boxes that follow each other are all opened
+  - A landscape lock Android drops after a game restart is set again, so the game is not drawn tiny
+  - Dark elixir of a base is read again after the December update moved the loot rows lower
+  - fix(nav): tap the daily reward boxes open instead of skipping them
+  - A box is known by the table around it, so its number of stars does not matter
+  - It is tapped until it opens (one tap per rolling pin); Skip came late and did nothing on a 5-star box
+  - The reward's Continue button is matched from a real full-size picture
 
 ## [0.6.7] - 2026-12-03
 
