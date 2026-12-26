@@ -27,6 +27,8 @@ hand-written highlights go under Unreleased and are moved into the next release.
   then set it under Automation > Farming Heuristics.
 - **Attack near the collectors (#23, experimental):** deploys on the side of the base nearest the elixir
   collectors that have loot in them, when that side has room. Hidden behind its switch in Developer options.
+- Pressing Stop while the bot looks for a base is logged as "stopped". It was reported as "could not reach
+  home", with a failure report.
 - **Privacy:** clan names that were still readable in the test screenshots are blurred, and a check now
   refuses personal data and unreviewed pictures in every commit, push and pull request.
 - **Town Hall filter (#34, experimental):** the search can skip bases above a set Town Hall level. It
